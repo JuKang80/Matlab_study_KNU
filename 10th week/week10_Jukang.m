@@ -100,7 +100,7 @@ try
 
         Screen('FillRect', window, gray);
         Screen('DrawLines', window, fixationCross, 3, white, [centerX, centerY]);
-        fixStartTime = Screen('Flip', window % 고정점 제시 시각 기록 (기준시간)
+        fixStartTime = Screen('Flip', window);  % 고정점 제시 시각 기록 (기준시간)
 
         Screen('FillRect', window, gray);
         Screen('DrawTexture', window, imageTextures(currentImageIdx), cropBox(currentImageIdx, :), singleBox);

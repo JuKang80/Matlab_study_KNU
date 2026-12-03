@@ -91,6 +91,26 @@ try
     %% [Part 3] 첫 화면: Visual Search 원형 배치 & 키 입력 대기
     Screen('FillRect', window, gray);
 
+    radius = min(screenWidth, screenHeight) * 0.32;
+    chordLen = 2 * radius * sin(pi / max(numImgs, 2));
+    thumbMax = min(floor(min(screenWidth, screenHeight) * 0.18), floor(chordLen * 0.75));
+
+    for i = 1:numImgs
+        theta = (i - 1) * (2 * pi / numImgs) - pi / 2; % 12시 방향부터 시계방향
+        posX  = centerX + radius * cos(theta);
+        posY  = centerY + radius * sin(theta);
+        
+        h = imgSizes(i, 1); w = imgSizes(i, 2);
+        scale = min(thumbMax / w, thumbMax / h);
+        dstRect = CenterRectOnPoint([0, 0, w * scale, h * scale], posX, posY);
+        Screen('DrawTexture', window, textures(i), [], dstRect);
+
+        안내 문구(예: 'Press SPACE to start') + Screen('Flip', window);
+        RestrictKeysForKbCheck([spaceKey, escKey]) + while true + KbCheck로
+        spaceKey 누르면 KbReleaseWait 후 break, escKey 누르면 error(...)로 중단
+            end
+       
+
     % =====================================================================
     % TODO 1: 사진들을 원형(Visual Search)으로 배치하기 (사진이 많아져도 안 겹치게!)
     %   1) 원 반지름: 화면 짧은 변의 32% 정도

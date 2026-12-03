@@ -34,7 +34,7 @@ try
     [centerX, centerY] = RectCenter(windowRect);
     frameTime = Screen('GetFlipInterval', window);
 
-    %% 2. 사진 불러오기 및 정중앙 크롭 영역 계산
+    %% 2. 사진 불러오기 및 정중앙 자를 영역 계산
     imageFolder = 'images';
     saveFolder = 'data';
     if ~isfolder(saveFolder)

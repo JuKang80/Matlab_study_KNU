@@ -1,5 +1,9 @@
+% 1. 본인이 원하는 사진 5장을 준비해주세요.
+% 2. 첫 화면에 사진 목록 5장을 보여주세요.
+% 3. 키보드를 누르면 1장씩 랜덤한 순서로 보여주세요.
+
 %% =========================================================================
-% [10주차 과제 완성본 — 구술 리뷰 대비 Line-by-Line 해설판]
+% [10주차 과제 완성본 — 다이어트 + 구술 리뷰 대비 Line-by-Line 해설판]
 % 각 줄마다 [역할 / 왜 / 대안 / 선택 이유]를 달아두었습니다.
 % =========================================================================
 
@@ -25,14 +29,13 @@ PsychDefaultSetup(1); % [역할] 키 이름 OS 통일(UnifyKeyNames) + 0~255 색
 
 try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [왜] 창이 열린 채 멈추면 마우스/키보드가 잠길 수 있음 | [대안] try 없이 작성 | [선택] PTB 실험에서는 화면 복구와 데이터 보존을 위해 필수
 
-    screens      = Screen('Screens');    % [역할] 연결된 모니터 번호 목록 조회 | [왜] 단일/듀얼 모니터 번호를 동적으로 얻기 위함 | [대안] 0 하드코딩 | [선택] 보조 모니터 연결 환경 대응
-    screenNumber = max(screens);         % [역할] 가장 큰 번호의 모니터 선택 | [왜] 보조(실험용) 모니터가 보통 1, 2번으로 잡힘 | [대안] min(screens) | [선택] 실험용 외부 모니터 우선 선택 표준
+    screens      = Screen('Screens');        % [역할] 연결된 모니터 번호 목록 조회 | [왜] 단일/듀얼 모니터 번호를 동적으로 얻기 위함 | [대안] 0 하드코딩 | [선택] 보조 모니터 연결 환경 대응
+    screenNumber = max(screens);             % [역할] 가장 큰 번호의 모니터 선택 | [왜] 보조(실험용) 모니터가 보통 1, 2번으로 잡힘 | [대안] min(screens) | [선택] 실험용 외부 모니터 우선 선택 표준
     white        = WhiteIndex(screenNumber); % [역할] 해당 모니터의 흰색 값(보통 255) 조회 | [왜] 모니터 색 깊이에 따라 자동 맞춤 | [대안] 255 직접 입력 | [선택] 하드웨어 호환성
-    black        = BlackIndex(screenNumber); % [역할] 검은색 값(보통 0) 조회 | [왜] 상동 | [대안] 0 직접 입력 | [선택] 상동
     gray         = white / 2;                % [역할] 중간 회색 배경값 계산 | [왜] 흰/검은 배경은 눈부심과 잔상(교란 변인)을 유발 | [대안] [128 128 128] | [선택] white 기준 비율로 깔끔하게 계산
 
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray); % [역할] 회색 전체 화면 창 열기 | [왜] 실제 자극을 그릴 창 핸들(window)과 해상도(windowRect) 획득 | [대안] [0 0 1280 800] 창 모드 | [선택] Windows 본 실험 표준은 전체 화면
-    Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA'); % [역할] 알파(투명도) 블렌딩 활성화 | [왜] PNG 투명 배경과 부드러운 선(Anti-aliasing) 처리 | [대안] 생략 | [선택] 다양한 이미지 포맷 깨짐 방지
+    Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA'); % [역할] 알파(투명도) 블렌딩 활성화 | [왜] 텍스트 테두리 안티에일리어싱과 PNG 투명 배경 깨짐 방지 | [대안] 생략 | [선택] 글자·이미지 품질 확보
     Screen('TextSize', window, 24); % [역할] 안내 문구 기본 글자 크기 설정 | [왜] 기본값이 너무 작거나 OS마다 다름 | [대안] DrawFormattedText마다 크기 변경 | [선택] 한 번에 통일
     HideCursor;                     % [역할] 마우스 커서 숨기기 | [왜] 화면 위 커서가 피험자 시선을 끄는 교란 변인 제거 | [대안] ShowCursor 유지 | [선택] 키보드 과제이므로 커서 숨김이 표준
 
@@ -41,16 +44,11 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     [centerX, centerY] = RectCenter(windowRect); % [역할] 화면 정중앙 좌표 | [왜] 응시점·원형 배치·사진 중앙 정렬 기준점 | [대안] [screenWidth/2, screenHeight/2] | [선택] PTB 내장 함수가 의도가 더 명확
     frameTime = Screen('GetFlipInterval', window); % [역할] 1프레임 갱신 시간(예: 60Hz -> 0.0167초) | [왜] 예약 Flip 시 반 프레임 앞당겨 프레임 밀림 방지 | [대안] 고정 WaitSecs | [선택] 화면 갱신 주기에 딱 맞춘 정밀 타이밍
 
-    %% [Part 2] 경로 설정 -> 사진 사전 로딩 -> 실험/기록 변수 준비
-    % [쉬운 이해] 지금 MATLAB 현재 폴더(pwd)가 어디든, 이 .m 파일이 들어있는 진짜 폴더(10th week)를 찾아
-    %             그 안의 images/data 폴더를 정확히 여는 안전장치 (F9 부분 실행 시엔 빈칸이라 pwd로 보완)
-    scriptFolder = fileparts(mfilename('fullpath')); % [역할] 실행 중인 .m 파일의 폴더 경로 추출 | [왜] 작업 폴더가 달라도 images 폴더를 못 찾는 에러 방지 | [대안] pwd만 쓰기 | [선택] 어느 폴더에서 실행해도 안전
-    if isempty(scriptFolder)                         % [역할] 블록 실행(F9) 시 빈 문자열 방어 | [왜] F9 실행 시엔 mfilename이 빈 값을 반환함 | [대안] 생략 | [선택] F5(전체)와 F9(부분) 모두 지원
-        scriptFolder = pwd;
-    end
-    imageFolder = fullfile(scriptFolder, 'images'); % [역할] OS에 맞는 구분자('\' or '/')로 images 경로 조합 | [왜] 문자열 직접 연결은 Mac/Windows에서 깨질 수 있음 | [대안] 'images' | [선택] 경로 독립성
-    saveFolder  = fullfile(scriptFolder, 'data');   % [역할] 결과 CSV 저장 폴더 경로 | [왜] 코드와 결과 파일 분리 | [대안] 현재 폴더에 바로 저장 | [선택] 폴더 정리 용이
-    if ~isfolder(saveFolder)                        % [역할] data 폴더가 없으면 자동 생성 | [왜] 없는 폴더에 writetable 시 에러 발생 | [대안] 수동으로 폴더 만들기 | [선택] 실행 편의성
+    %% [Part 2] 경로 설정 -> 사진 정중앙 크롭 & 사전 로딩 -> 실험/기록 변수 준비
+    % [쉬운 이해] MATLAB에서 10th week 폴더를 열어두고 F5로 실행하면 그냥 'images', 'data'만 써도 알아서 현재 폴더 안의 폴더를 찾습니다.
+    imageFolder = 'images'; % [역할] 사진이 들어있는 상대 폴더 경로 | [왜] 현재 작업 폴더(10th week) 기준으로 바로 찾기 때문 | [대안] fileparts(mfilename('fullpath')) | [선택] 훨씬 짧고 직관적
+    saveFolder  = 'data';   % [역할] 결과 CSV 저장 폴더 경로 | [왜] 코드와 결과 파일 분리 | [대안] 현재 폴더에 바로 저장 | [선택] 폴더 정리 용이
+    if ~isfolder(saveFolder) % [역할] data 폴더가 없으면 자동 생성 | [왜] 없는 폴더에 writetable 시 에러 발생 | [대안] 수동으로 폴더 만들기 | [선택] 실행 편의성
         mkdir(saveFolder);
     end
 
@@ -67,10 +65,8 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     imageFiles = imageFiles(sortOrder);       % [역할] 정렬된 순서대로 목록 재배치 | [왜] 상동 | [대안] 상동 | [선택] 상동
     imageCount = length(imageFiles);          % [역할] 불러온 사진 총 개수 | [왜] 5장이든 20장이든 자동으로 동작하게 확장 | [대안] 5 하드코딩 | [선택] 개수 변화에 견고한 코드
 
-    imageTextures = zeros(1, imageCount);     % [역할] GPU 텍스처 핸들 저장 배열 사전 할당 | [왜] 루프 중 메모리 재할당 방지 | [대안] 빈 배열에 추가 | [선택] MATLAB 권장 사전 할당
-    imageNames    = cell(1, imageCount);      % [역할] CSV 기록용 파일명 저장 | [왜] 시행별로 어떤 사진이 떴는지 이름으로 확인 | [대안] 번호만 기록 | [선택] 결과 해석 시 파일명이 직관적
-    for i = 1:imageCount                      % [역할] 실험 시작 전 모든 사진을 정중앙 정사각형으로 크롭 후 GPU 텍스처로 사전 로딩
-        imageNames{i} = imageFiles(i).name;
+    for i = 1:imageCount % [역할] 실험 시작 전 모든 사진을 정중앙 정사각형으로 크롭 후 GPU 텍스처로 사전 로딩
+        imageNames{i} = imageFiles(i).name; % [역할] CSV 기록용 파일명 저장
         imageData     = imread(fullfile(imageFolder, imageFiles(i).name)); % [왜] 디스크 읽기는 느리므로 루프 밖에서 미리 수행 | [대안] 매 시행마다 imread | [선택] 프레임 드랍 방지
         [origHeight, origWidth, ~] = size(imageData);
         % [역할] 가로·세로 중 짧은 변(minSide)을 기준으로 정중앙 정사각형 크롭(Center Crop)
@@ -82,7 +78,6 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
         imageTextures(i) = Screen('MakeTexture', window, imageData); % [왜] 크롭된 정사각형 이미지를 GPU 텍스처로 변환
     end
 
-    totalTrials   = imageCount;           % [역할] 전체 시행 수 = 사진 수 | [왜] 모든 사진을 1번씩 제시 | [대안] 10 하드코딩 | [선택] 사진 수와 자동 연동
     randomOrder   = randperm(imageCount); % [역할] 1~imageCount를 중복 없이 무작위 섞기 | [왜] 순서 효과 통제 및 모든 사진 1회씩 보장 | [대안] 루프 안 randi | [선택] randi는 같은 사진이 중복 출현할 수 있음
     spaceKey      = KbName('space');      % [역할] 스페이스바 키 코드 조회 | [왜] 숫자 키코드(예: 32/49)는 OS마다 다름 | [대안] 숫자 직접 입력 | [선택] OS 독립적
     escKey        = KbName('ESCAPE');     % [역할] ESC 키 코드 조회 | [왜] 언제든 안전하게 실험 중단 | [대안] 중단 키 없음 | [선택] 전체화면 잠김 방지 필수 안전장치
@@ -101,35 +96,24 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     % [4주차 패턴 + PTB 표준] linspace로 0~360도를 N등분하고, 겹치는 끝점(360도 == 0도) 제거 후 cosd/sind로 한 번에 좌표 계산
     angles      = linspace(0, 360, imageCount + 1); % [역할] 0~360도를 N+1개 각도로 균등 분할 | [왜] 4주차 도(degree) 단위 패턴 그대로 재사용 | [대안] for문 안 (i-1)*360/N | [선택] 한 줄로 각도 배열 생성
     angles(end) = [];                               % [역할] 마지막 끝점(360도) 제거 | [왜] 0도와 360도는 같은 위치라 안 빼면 첫 사진과 마지막 사진이 겹침 | [대안] 1:end-1 인덱싱 | [선택] PTB 커뮤니티 가장 표준적인 관용구
-    imageX     = centerX + circleRadius * cosd(angles); % [역할] 모든 사진의 X좌표 한 번에 계산 | [왜] 도(degree) 단위 cosd로 라디안 변환 없이 직관적 | [대안] cos(deg2rad(angles)) | [선택] 4주차 cosd/sind 패턴과 통일
-    imageY     = centerY + circleRadius * sind(angles); % [역할] 모든 사진의 Y좌표 한 번에 계산 | [왜] 상동 | [대안] 상동 | [선택] 상동
+    imageX      = centerX + circleRadius * cosd(angles); % [역할] 모든 사진의 X좌표 한 번에 계산 | [왜] 도(degree) 단위 cosd로 라디안 변환 없이 직관적 | [대안] cos(deg2rad(angles)) | [선택] 4주차 cosd/sind 패턴과 통일
+    imageY      = centerY + circleRadius * sind(angles); % [역할] 모든 사진의 Y좌표 한 번에 계산 | [왜] 상동 | [대안] 상동 | [선택] 상동
 
     for i = 1:imageCount % [역할] 모든 사진을 동일한 thumbSize x thumbSize 크기로 원형 위치에 그리기
         targetBox = CenterRectOnPoint([0, 0, thumbSize, thumbSize], imageX(i), imageY(i)); % [역할] 정사각형 박스를 (imageX(i), imageY(i)) 중심에 배치
         Screen('DrawTexture', window, imageTextures(i), [], targetBox); % [역할] 백버퍼에 텍스처 그리기
     end
 
-    DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', 'center', round(screenHeight * 0.93), white); % [역할] 하단 안내 문구 그리기 | [왜] 6시 방향 원형 사진 아래 여백에 배치 | [대안] 화면 중앙 | [선택] 원형 사진과 안 겹치게 하단 배치
+    DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', 'center', round(screenHeight * 0.93), white); % [역할] 하단 안내 문구 그리기 | [왜] 원형 사진과 안 겹치게 하단 배치
     Screen('Flip', window); % [역할] 백버퍼에 그린 원형 목록+안내문을 실제 모니터에 동시 출력 | [왜] 다 그린 뒤 한 번만 Flip해야 깜빡임 없음 | [대안] 루프 안 Flip | [선택] 동시 제시 필수
 
-    RestrictKeysForKbCheck([spaceKey, escKey]); % [역할] 스페이스와 ESC만 감지하도록 키 제한 | [왜] 다른 키(Shift, 한영키 등) 오작동 방지 | [대안] 제한 없이 모든 키 허용 | [선택] 실험 입력 안정성 확보
-    while true % [역할] 유효 키가 눌릴 때까지 폴링 대기 | [왜] 본인이 익숙한 표준 루프 패턴 | [대안] KbWait | [선택] ESC 즉시 분기 처리와 반응시간 확장성이 더 좋음
-        [~, ~, keyCode] = KbCheck;
-        if keyCode(escKey)
-            error('사용자에 의해 중단되었습니다.'); % [왜] catch 블록으로 점프해 안전 종료 및 데이터 저장 | [대안] break | [선택] 루프 밖까지 한 번에 안전 탈출
-        end
-        if keyCode(spaceKey)
-            KbReleaseWait; % [왜] 누른 손이 떼어질 때까지 기다려 다음 시행으로 키가 새는 것(Carryover) 방지 | [대안] WaitSecs(0.2) | [선택] 사람마다 누르는 시간이 다르므로 뗄 때까지 대기가 정확
-            break;
-        end
-    end
-    RestrictKeysForKbCheck([]); % [역할] 키 제한 해제 | [왜] 다음 단계나 종료 시 모든 키 정상 복구 | [대안] 프로그램 끝에만 해제 | [선택] 사용 직후 바로 풀어주는 게 안전
+    waitForSpace(spaceKey, escKey); % [역할] 파일 맨 아래 로컬 함수 호출 | [왜] Part 3과 Part 4의 중복 키 대기 코드를 1줄로 줄임 | [대안] 인라인 while 루프 | [선택] 가독성·유지보수 향상
 
     %% [Part 4] 메인 실험 루프: 랜덤 순서로 1장씩 제시 & 반응시간 기록
     singleSize = round(min(screenWidth, screenHeight) * 0.60); % [역할] 단독 제시 시 모든 사진이 똑같이 쓸 정사각형 크기(화면 짧은 변의 60%)
     singleBox  = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY); % [역할] 정중앙 고정 박스 (매 시행 동일한 위치·크기)
 
-    for trial = 1:totalTrials
+    for trial = 1:imageCount
         KbReleaseWait;                       % [역할] 시행 시작 전 키 잔여 입력 방지 | [왜] 이전 시행 키가 남아있으면 RT가 0초대로 기록됨 | [대안] 생략 | [선택] 데이터 오염 방지
         currentImageIdx = randomOrder(trial); % [역할] 이번 시행에 보여줄 사진 번호 꺼내기 | [왜] 사전 섞인 순서표 사용 | [대안] 즉석 randi | [선택] 중복 없는 랜덤 보장
 
@@ -139,23 +123,12 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
 
         Screen('FillRect', window, gray);
         Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
-        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, totalTrials), ...
+        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), ...
             'center', round(screenHeight * 0.90), white);
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime); % [역할] 0.5초 후 사진 출력 예약 Flip | [왜] -0.5*frameTime으로 다음 수직동기화 타이밍에 정확히 맞춤 | [대안] WaitSecs(0.5) 후 Flip | [선택] 프레임 밀림 최소화 표준 기법
 
-        RestrictKeysForKbCheck([spaceKey, escKey]);
-        while true % [역할] 반응시간 측정 루프 (WaitSecs 절대 금지 — 키 감지 지연 방지)
-            [~, keyPressTime, keyCode] = KbCheck;
-            if keyCode(escKey)
-                error('사용자에 의해 중단되었습니다.');
-            end
-            if keyCode(spaceKey)
-                reactionTime = keyPressTime - imageStartTime; % [역할] 반응시간 = 키 눌린 시각 - 실제 사진 출력 시각 | [왜] 자극 제시 기준 순수 반응시간 계산 | [대안] tic/toc | [선택] Flip 시각 기준이 PTB 정밀 타이밍 표준
-                KbReleaseWait;
-                break;
-            end
-        end
-        RestrictKeysForKbCheck([]);
+        keyPressTime = waitForSpace(spaceKey, escKey); % [역할] 키가 눌린 시각 반환 | [왜] Part 3과 동일한 대기 로직 재사용
+        reactionTime = keyPressTime - imageStartTime;  % [역할] 반응시간 = 키 눌린 시각 - 실제 사진 출력 시각
 
         % [역할] 이번 시행 결과를 구조체(영문 필드명)로 기록 | [왜] MATLAB 구조체 필드명은 영문/숫자/_만 허용되므로 영문으로 기록하고 CSV 저장 시 한글 열 이름으로 바꿈
         trialResults(trial).subjectID    = string(subjectID);
@@ -169,17 +142,10 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     %% [Part 5] 종료 안내 화면 & 정상 결과 저장 & 자원 해제
     Screen('FillRect', window, gray);
     DrawFormattedText(window, 'Experiment Finished! Thank you.', 'center', 'center', white);
-    endScreenTime = Screen('Flip', window); % [역할] 종료 문구 출력 시각 저장 | [왜] 2초 유지 후 닫기 위함 | [대안] WaitSecs(2) | [선택] 예약 Flip 일관성 유지
-    Screen('FillRect', window, gray);
-    Screen('Flip', window, endScreenTime + 2.0 - 0.5 * frameTime);
+    Screen('Flip', window);
+    WaitSecs(1.5); % [역할] 종료 안내 1.5초 유지 | [왜] 종료 화면은 반응시간 측정과 무관하므로 WaitSecs가 가장 단순
 
-    if ~isempty(trialResults) % [역할] 기록이 있으면 CSV 저장 | [왜] 빈 struct를 struct2table하면 에러가 날 수 있음 | [대안] 조건문 없이 저장 | [선택] 안전성 확보
-        resultTable = struct2table(trialResults, 'AsArray', true); % [왜] 'AsArray', true는 1행만 있어도 안전하게 표로 변환 | [대안] cell2table | [선택] 구조체를 표로 변환하는 표준 함수
-        resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'}; % [역할] CSV 열 이름을 보기 쉬운 한글로 변경 | [왜] 구조체 필드명엔 한글을 못 쓰므로 표 변환 직후 한글 제목 적용
-        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss')); % [왜] 실행 시각을 파일명에 넣어 기존 결과 덮어쓰기 방지 | [대안] 고정 파일명 | [선택] 데이터 유실 방지
-        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s.csv', subjectID, timeText));
-        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8'); % [왜] 한글 열 이름이 엑셀에서 깨지지 않도록 UTF-8 지정 | [대안] 기본 인코딩 | [선택] 한글 필드명 깨짐 방지
-    end
+    saveCsv(trialResults, saveFolder, subjectID, ''); % [역할] 정상 완료 CSV 저장 (로컬 함수 호출)
 
     RestrictKeysForKbCheck([]); % [역할] 키 제한 해제
     fclose('all');              % [역할] 열린 파일 핸들 모두 닫기
@@ -187,7 +153,7 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     ShowCursor;                 % [역할] 숨긴 마우스 커서 복구
 
 catch errInfo
-    % [역할] 에러/ESC 중단 시 화면·커서·키 잠금을 먼저 복구 | [왜] 화면이 멈춘 채 에러가 나면 조작 불능 방지 | [대안] 복구 생략 | [선택] 안전한 실험 종료 필수
+    % [역할] 에러/ESC 중단 시 화면·커서·키 잠금을 먼저 복구 | [왜] 화면이 멈춘 채 에러가 나면 조작 불능 방지
     RestrictKeysForKbCheck([]);
     fclose('all');
     sca;
@@ -195,13 +161,36 @@ catch errInfo
 
     % [쉬운 이해] 중간에 ESC를 누르면 위쪽 정상 저장 코드를 못 거치고 여기로 바로 점프하므로,
     %             그때까지 모은 데이터(trialResults)가 날아가지 않게 '_aborted.csv'로 한 번 더 건져냅니다.
-    if exist('trialResults', 'var') && ~isempty(trialResults) % [역할] 중간 중단 시 부분 데이터 안전 저장 | [대안] 저장 생략 | [선택] 피험자 데이터 유실 방지
-        resultTable = struct2table(trialResults, 'AsArray', true);
-        resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
-        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
-        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
+    if exist('trialResults', 'var')
+        saveCsv(trialResults, saveFolder, subjectID, '_aborted');
     end
 
-    rethrow(errInfo); % [역할] 실제 에러 원인을 MATLAB 명령 창에 그대로 출력 | [왜] 디버깅 시 어디서 멈췄는지 바로 확인 | [대안] disp(errInfo.message) | [선택] 스택 트레이스 보존
+    rethrow(errInfo); % [역할] 실제 에러 원인을 MATLAB 명령 창에 그대로 출력
+end
+
+%% [로컬 함수] 스크립트 맨 아래에 두면 별도 .m 파일 없이 본문에서 바로 호출 가능 (MATLAB R2016b+)
+function pressTime = waitForSpace(spaceKey, escKey)
+    RestrictKeysForKbCheck([spaceKey, escKey]); % [역할] 스페이스와 ESC만 감지하도록 키 제한
+    while true
+        [~, pressTime, keyCode] = KbCheck;
+        if keyCode(escKey)
+            error('사용자에 의해 중단되었습니다.'); % [왜] catch 블록으로 점프해 안전 종료 및 부분 데이터 저장
+        end
+        if keyCode(spaceKey)
+            KbReleaseWait; % [왜] 누른 손이 떼어질 때까지 기다려 다음 시행으로 키가 새는 것 방지
+            break;
+        end
+    end
+    RestrictKeysForKbCheck([]);
+end
+
+function saveCsv(trialResults, saveFolder, subjectID, suffix)
+    if isempty(trialResults) % [역할] 기록이 0건이면 빈 파일 생성 방지
+        return;
+    end
+    resultTable = struct2table(trialResults, 'AsArray', true); % [왜] 'AsArray', true는 1행만 있어도 안전하게 표로 변환
+    resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'}; % [왜] CSV 열 이름을 보기 쉬운 한글로 변경
+    timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss')); % [왜] 실행 시각을 파일명에 넣어 덮어쓰기 방지
+    csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
+    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8'); % [왜] 한글 열 이름이 엑셀에서 깨지지 않도록 UTF-8 지정
 end

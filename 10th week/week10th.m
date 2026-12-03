@@ -1,4 +1,8 @@
-%% 10주차 과제 (Windows / Intel Mac 겸용 최소 주석 실행본)
+% 1. 본인이 원하는 사진 5장을 준비해주세요.
+% 2. 첫 화면에 사진 목록 5장을 보여주세요.
+% 3. 키보드를 누르면 1장씩 랜덤한 순서로 보여주세요.
+
+%% [Part 1] 기본 세팅 및 Windows / Intel Mac 호환 초기화
 clear;
 clc;
 close all;
@@ -30,11 +34,9 @@ end
 PsychDefaultSetup(1);
 
 try
-    %% [Part 1] 화면 초기화
     screens      = Screen('Screens');
     screenNumber = max(screens);
     white        = WhiteIndex(screenNumber);
-    black        = BlackIndex(screenNumber);
     gray         = white / 2;
 
     if ismac && isDebugMode
@@ -52,13 +54,9 @@ try
     [centerX, centerY] = RectCenter(windowRect);
     frameTime = Screen('GetFlipInterval', window);
 
-    %% [Part 2] 경로, 사진 사전 로딩, 실험 변수
-    scriptFolder = fileparts(mfilename('fullpath'));
-    if isempty(scriptFolder)
-        scriptFolder = pwd;
-    end
-    imageFolder = fullfile(scriptFolder, 'images');
-    saveFolder  = fullfile(scriptFolder, 'data');
+    %% [Part 2] 경로, 사진 정중앙 크롭 & 사전 로딩, 실험 변수
+    imageFolder = 'images';
+    saveFolder  = 'data';
     if ~isfolder(saveFolder)
         mkdir(saveFolder);
     end
@@ -74,8 +72,6 @@ try
     imageFiles = imageFiles(sortOrder);
     imageCount = length(imageFiles);
 
-    imageTextures = zeros(1, imageCount);
-    imageNames    = cell(1, imageCount);
     for i = 1:imageCount
         imageNames{i} = imageFiles(i).name;
         imageData     = imread(fullfile(imageFolder, imageFiles(i).name));
@@ -87,7 +83,6 @@ try
         imageTextures(i) = Screen('MakeTexture', window, imageData);
     end
 
-    totalTrials   = imageCount;
     randomOrder   = randperm(imageCount);
     spaceKey      = KbName('space');
     escKey        = KbName('ESCAPE');
@@ -105,8 +100,8 @@ try
 
     angles      = linspace(0, 360, imageCount + 1);
     angles(end) = [];
-    imageX     = centerX + circleRadius * cosd(angles);
-    imageY     = centerY + circleRadius * sind(angles);
+    imageX      = centerX + circleRadius * cosd(angles);
+    imageY      = centerY + circleRadius * sind(angles);
 
     for i = 1:imageCount
         targetBox = CenterRectOnPoint([0, 0, thumbSize, thumbSize], imageX(i), imageY(i));
@@ -117,24 +112,13 @@ try
         'center', round(screenHeight * 0.93), white);
     Screen('Flip', window);
 
-    RestrictKeysForKbCheck([spaceKey, escKey]);
-    while true
-        [~, ~, keyCode] = KbCheck;
-        if keyCode(escKey)
-            error('사용자에 의해 중단되었습니다.');
-        end
-        if keyCode(spaceKey)
-            KbReleaseWait;
-            break;
-        end
-    end
-    RestrictKeysForKbCheck([]);
+    waitForSpace(spaceKey, escKey);
 
     %% [Part 4] 메인 루프: 랜덤 1장씩 제시
     singleSize = round(min(screenWidth, screenHeight) * 0.60);
     singleBox  = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY);
 
-    for trial = 1:totalTrials
+    for trial = 1:imageCount
         KbReleaseWait;
         currentImageIdx = randomOrder(trial);
 
@@ -144,23 +128,12 @@ try
 
         Screen('FillRect', window, gray);
         Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
-        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, totalTrials), ...
+        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), ...
             'center', round(screenHeight * 0.90), white);
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime);
 
-        RestrictKeysForKbCheck([spaceKey, escKey]);
-        while true
-            [~, keyPressTime, keyCode] = KbCheck;
-            if keyCode(escKey)
-                error('사용자에 의해 중단되었습니다.');
-            end
-            if keyCode(spaceKey)
-                reactionTime = keyPressTime - imageStartTime;
-                KbReleaseWait;
-                break;
-            end
-        end
-        RestrictKeysForKbCheck([]);
+        keyPressTime = waitForSpace(spaceKey, escKey);
+        reactionTime = keyPressTime - imageStartTime;
 
         trialResults(trial).subjectID    = string(subjectID);
         trialResults(trial).randSeed     = seedInfo.Seed;
@@ -173,17 +146,10 @@ try
     %% [Part 5] 종료 및 결과 저장
     Screen('FillRect', window, gray);
     DrawFormattedText(window, 'Experiment Finished! Thank you.', 'center', 'center', white);
-    endScreenTime = Screen('Flip', window);
-    Screen('FillRect', window, gray);
-    Screen('Flip', window, endScreenTime + 2.0 - 0.5 * frameTime);
+    Screen('Flip', window);
+    WaitSecs(1.5);
 
-    if ~isempty(trialResults)
-        resultTable = struct2table(trialResults, 'AsArray', true);
-        resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
-        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s.csv', subjectID, timeText));
-        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
-    end
+    saveCsv(trialResults, saveFolder, subjectID, '');
 
     RestrictKeysForKbCheck([]);
     fclose('all');
@@ -196,13 +162,36 @@ catch errInfo
     sca;
     ShowCursor;
 
-    if exist('trialResults', 'var') && ~isempty(trialResults)
-        resultTable = struct2table(trialResults, 'AsArray', true);
-        resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
-        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
-        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
+    if exist('trialResults', 'var')
+        saveCsv(trialResults, saveFolder, subjectID, '_aborted');
     end
 
     rethrow(errInfo);
+end
+
+%% [로컬 함수] 중복 키 대기 & CSV 저장
+function pressTime = waitForSpace(spaceKey, escKey)
+    RestrictKeysForKbCheck([spaceKey, escKey]);
+    while true
+        [~, pressTime, keyCode] = KbCheck;
+        if keyCode(escKey)
+            error('사용자에 의해 중단되었습니다.');
+        end
+        if keyCode(spaceKey)
+            KbReleaseWait;
+            break;
+        end
+    end
+    RestrictKeysForKbCheck([]);
+end
+
+function saveCsv(trialResults, saveFolder, subjectID, suffix)
+    if isempty(trialResults)
+        return;
+    end
+    resultTable = struct2table(trialResults, 'AsArray', true);
+    resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
+    timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+    csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
+    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
 end

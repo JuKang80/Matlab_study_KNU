@@ -43,9 +43,8 @@ try
         mkdir(saveFolder);
     end
 
-    imageFiles = [dir(fullfile(imageFolder, '*.png')); ... % 이미지 파일 3가지 확장자 전부 스캔
-                  dir(fullfile(imageFolder, '*.jpg')); ...
-                  dir(fullfile(imageFolder, '*.jpeg'))];
+    imageFiles = [dir(fullfile(imageFolder, '*.png')); dir(fullfile(imageFolder, '*.jpg')); dir(fullfile(imageFolder, '*.jpeg'))];
+    % 이미지 파일 3가지 확장자 전부 스캔하여 저장한다. 
     if isempty(imageFiles) 
         error('images 폴더에 사진이 없습니다: %s', imageFolder); % 만약 사진이 없다면 error로 알린다. 
     end
@@ -58,8 +57,10 @@ try
         imageNames{i} = imageFiles(i).name; % csv 기록용 파일명 저장 
         imageData     = imread(fullfile(imageFolder, imageFiles(i).name)); % i번째 순서에서 i번째 파일 이름을 이미지 행렬로 읽음
         [origHeight, origWidth, ~] = size(imageData); % imageData의 세로 길이(높이)와 가로 길이(너비)를 구해서 각각 변수에 저장하는 코드. 마지막 RGB값은 필요없음
-        imageData = imageData(startY : startY + minSide - 1, startX : startX + minSide - 1, :);
-        imageTextures(i) = Screen('MakeTexture', window, imageData); % GPU가 일하기 쉽게 imageData를 변환해주는 코드이다. 
+        minSide      = min(origHeight, origWidth); % 가로·세로 중 짧은 변을 기준으로 정사각형 크기를 정한다.
+        cropBox(i,:) = CenterRectOnPoint([0, 0, minSide, minSide], origWidth / 2, origHeight / 2);
+        % 원본 사진 정중앙(origWidth/2, origHeight/2)에 minSide x minSide 정사각형 틀을 올려 자를 영역(cropBox)을 저장한다.
+        imageTextures(i) = Screen('MakeTexture', window, imageData); % GPU가 일하기 쉽게 imageData를 변환해주는 코드이다.
     end 
 
     randomOrder   = randperm(imageCount); % 랜덤하게 하는데 randperm으로 중복없이. 
@@ -95,10 +96,8 @@ try
         % 가로, 세로 크기가 thumbSize인 정사각형 틀([0, 0, thumbSize, thumbSize])을 만들어서, 
         % 그 정중앙이 (imageX(i), imageY(i)) 위치에 딱 오도록 사각형 좌표([왼쪽, 위, 오른쪽, 아래])를 계산해 targetBox에 담는다. 
 
-        Screen('DrawTexture', window, imageTextures(i), [], targetBox);
-        % 미리 만들어 둔 i번째 이미지(imageTextures(i))를 방금 계산한 targetBox 위치와 크기에 맞춰 그린다. 
-        % (중간의 []는 원본 이미지 전체를 자르지 않고 다 쓰겠다는 뜻이다.)
-        % [] (sourceRect): 원본 이미지에서 잘라낼 영역을 지정한다. 빈 대괄호([])를 넣으면 원본 이미지 전체를 사용하겠다는 의미이다.
+        Screen('DrawTexture', window, imageTextures(i), cropBox(i, :), targetBox);
+        % 미리 만들어 둔 i번째 이미지(imageTextures(i))에서 정중앙 정사각형 영역(cropBox)만 잘라, targetBox 위치·크기에 맞춰 그린다.
     end
 
     DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', 'center', round(screenHeight * 0.93), white);
@@ -128,8 +127,8 @@ try
 
         Screen('FillRect', window, gray);
         % 다시 회색으로 채운다. 
-        Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
-        % 무작위 순서로 뽑힌 이번 차례의 이미지를 화면 정중앙(singleBox 위치, 크기)에 그린다. []처리한 것은 원본에서 얼마나 자를지이다. 안잘랐다. 
+        Screen('DrawTexture', window, imageTextures(currentImageIdx), cropBox(currentImageIdx, :), singleBox);
+        % 무작위 순서로 뽑힌 이미지에서 정중앙 정사각형 영역(cropBox)만 잘라, 화면 정중앙(singleBox 위치, 크기)에 그린다.
         DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), 'center', round(screenHeight * 0.90), white);
         % 화면 하단(세로 90% 위치) 가운데에 현재 진행 상황(예: 1 / 20)과 안내 문구를 흰색으로 적는다.
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime);
@@ -151,29 +150,35 @@ try
     Screen('FillRect', window, gray); % 화면을 회색으로 채운다. 
     DrawFormattedText(window, 'Experiment Finished! Thank you.', 'center', 'center', white); % 실험 종료를 알린다. 
     Screen('Flip', window); % 그려진걸 프론트버퍼로 보낸다. 
-    WaitSecs(1.5); % ifi를 쓰지 않은 이유는 여기부턴 시간측정을 안하기 때문이다. 그래서 rough하게 1.5초 동안 나타
+    WaitSecs(1.5); % ifi를 쓰지 않은 이유는 여기부턴 시간측정을 안하기 때문이다. 그래서 rough하게 1.5초 동안 나타나게 했다. 
 
     saveCsv(trialResults, saveFolder, subjectID, '');
+    % trialResults는 계속 루프를 돌며 저장이 된 배열이다. 
+    % saveFolder는 데이터를 저장할 파일 경로이다. 
+    % subjectID는 참가자 번호이다. 
+    % 기본 파일 명으로 저장하기 위해 ''를 넣었다. 
 
-    RestrictKeysForKbCheck([]);
-    fclose('all');
-    sca;
-    ShowCursor;
+    RestrictKeysForKbCheck([]); % 키 제한한 것을 해제했다. 
+    fclose('all'); % 열려있는 모든 파일을 닫는다. 
+    sca; % 열려 있는 Psychtoolbox 전체 화면 창과 텍스처 메모리를 모두 닫는다.
+    ShowCursor; % 실험 중 숨겨두었던 마우스 커서를 화면에 다시 보이게 한다.
 
-catch errInfo
-    RestrictKeysForKbCheck([]);
-    fclose('all');
-    sca;
-    ShowCursor;
+catch errInfo % 실험 실행 중 에러가 나거나 ESC 키로 중단되면 이곳으로 즉시 점프한다. (에러 정보는 errInfo에 담김)
+    RestrictKeysForKbCheck([]); % 키보드 키 제한을 해제한다.
+    fclose('all'); % 열려 있던 모든 파일을 안전하게 닫는다.
+    sca; % Psychtoolbox 전체 화면 창을 닫고 원래 화면으로 돌아간다.
+    ShowCursor; % 실험 중 숨겨두었던 마우스 커서를 화면에 다시 보이게 한다.
 
-    if exist('trialResults', 'var')
+    if exist('trialResults', 'var') % 에러 발생 시점까지 기록된 결과 변수('trialResults')가 메모리(작업 공간)에 있는지 확인한다. 
         saveCsv(trialResults, saveFolder, subjectID, '_aborted');
+        % 그때까지 누적된 데이터를 saveCsv를 통해 CSV 파일로 저장한다. 
+        % 정상적으로 완료된 데이터와의 구분을 위해 파일명 끝에 '_aborted'(중단됨) 꼬리표를 붙여 구분한다. 
     end
 
-    rethrow(errInfo);
+    rethrow(errInfo); % 매트랩 명령창에 에러를 출력한다. 
 end
 
-%% [로컬 함수] 중복 키 대기 & CSV 저장
+% [로컬 함수] 중복 키 대기 & CSV 저장
 function pressTime = waitForSpace(spaceKey, escKey)
     RestrictKeysForKbCheck([spaceKey, escKey]);
     while true
@@ -190,12 +195,18 @@ function pressTime = waitForSpace(spaceKey, escKey)
 end
 
 function saveCsv(trialResults, saveFolder, subjectID, suffix)
-    if isempty(trialResults)
+    if isempty(trialResults) % 만약 기록된 시행 결과가 하나도 없다면(비어 있다면) 빈 파일을 만들지 않고 함수를 즉시 종료한다. 에러 방지 위함이다. 
         return;
     end
-    resultTable = struct2table(trialResults, 'AsArray', true);
-    resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
+    resultTable = struct2table(trialResults, 'AsArray', true); % 구조체 배열을 표(table)로 변환한다. ('AsArray', true는 1행이어도 표 형태 유지)
+    % 구조체의 영문 필드명(subjectID, randSeed, trialNum, imageNum, imageName, reactionTime)을 그대로 CSV 열 제목으로 사용한다.
+
     timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+    % 파일명이 겹쳐서 덮어써지는 것을 막기 위해 '년월일_시분초' 형태의 타임스탬프를 만든다.
+
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
-    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
+    % 폴더 경로(saveFolder)와 조합된 파일명을 OS에 맞춰 합친다.
+    
+    writetable(resultTable, csvFilePath);
+    % 영문 열 제목이라 어느 컴퓨터·엑셀에서도 깨지지 않고 바로 저장된다.
 end

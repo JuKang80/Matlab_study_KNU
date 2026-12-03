@@ -47,7 +47,7 @@ try
     end
 
     [~, sortOrder] = sort({imageFiles.name}); % 오름차순 정리
-    imageFiles = imageFiles(sortOrder) % 정렬된 순서대로 목록 재배치
+    imageFiles = imageFiles(sortOrder); % 정렬된 순서대로 목록 재배치
     imageCount = length(imageFiles); % 불러온 사진 총 개수
 
     for i = 1:imageCount

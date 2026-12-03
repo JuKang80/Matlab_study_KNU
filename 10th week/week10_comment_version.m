@@ -187,18 +187,8 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
     if isempty(trialResults) % [역할] 기록이 0건이면 빈 파일 생성 방지
         return;
     end
-    resultTable = struct2table(trialResults, 'AsArray', true); % [왜] 'AsArray', true는 1행만 있어도 안전하게 표로 변환
-    resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'}; % [왜] CSV 열 이름을 보기 쉬운 한글로 변경
+    resultTable = struct2table(trialResults, 'AsArray', true); % [왜] 'AsArray', true는 1행만 있어도 안전하게 표로 변환 (영문 필드명이 그대로 CSV 열 제목이 됨)
     timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss')); % [왜] 실행 시각을 파일명에 넣어 덮어쓰기 방지
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
-    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8'); % [왜] 한글 열 이름이 깨지지 않도록 UTF-8 지정
-    % [역할] 엑셀이 UTF-8 한글을 바로 인식하도록 파일 맨 앞에 BOM 3바이트(EF BB BF) 추가
-    % [왜] MATLAB writetable은 BOM 없는 UTF-8을 저장해 한국어 엑셀에서 글자가 깨질 수 있음
-    fid = fopen(csvFilePath, 'r');
-    rawBytes = fread(fid, '*uint8');
-    fclose(fid);
-    fid = fopen(csvFilePath, 'w');
-    fwrite(fid, [239, 187, 191], 'uint8');
-    fwrite(fid, rawBytes, 'uint8');
-    fclose(fid);
+    writetable(resultTable, csvFilePath); % [왜] 영문 열 제목만 사용하므로 별도 BOM 처리 없이 어느 엑셀에서도 안 깨지고 바로 열림
 end

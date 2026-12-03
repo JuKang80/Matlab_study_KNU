@@ -173,15 +173,7 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
         return;
     end
     resultTable = struct2table(trialResults, 'AsArray', true);
-    resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
     timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
-    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
-    fid = fopen(csvFilePath, 'r');
-    rawBytes = fread(fid, '*uint8');
-    fclose(fid);
-    fid = fopen(csvFilePath, 'w');
-    fwrite(fid, [239, 187, 191], 'uint8');
-    fwrite(fid, rawBytes, 'uint8');
-    fclose(fid);
+    writetable(resultTable, csvFilePath);
 end

@@ -199,8 +199,7 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
         return;
     end
     resultTable = struct2table(trialResults, 'AsArray', true); % 구조체 배열을 표(table)로 변환한다. ('AsArray', true는 1행이어도 표 형태 유지)
-    resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
-    % CSV 파일 맨 윗줄에 들어갈 각 열의 이름을 한글로 지정했다.
+    % 구조체의 영문 필드명(subjectID, randSeed, trialNum, imageNum, imageName, reactionTime)을 그대로 CSV 열 제목으로 사용한다.
 
     timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     % 파일명이 겹쳐서 덮어써지는 것을 막기 위해 '년월일_시분초' 형태의 타임스탬프를 만든다.
@@ -208,13 +207,6 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
     % 폴더 경로(saveFolder)와 조합된 파일명을 OS에 맞춰 합친다.
     
-    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
-    % 엑셀에서 한글이 깨지지 않도록 파일 맨 앞에 UTF-8 BOM(3바이트) 추가
-    fid = fopen(csvFilePath, 'r');
-    rawBytes = fread(fid, '*uint8');
-    fclose(fid);
-    fid = fopen(csvFilePath, 'w');
-    fwrite(fid, [239, 187, 191], 'uint8');
-    fwrite(fid, rawBytes, 'uint8');
-    fclose(fid);
+    writetable(resultTable, csvFilePath);
+    % 영문 열 제목이라 어느 컴퓨터·엑셀에서도 깨지지 않고 바로 저장된다.
 end

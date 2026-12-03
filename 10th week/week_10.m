@@ -4,17 +4,12 @@ clc;
 close all;
 sca;
 
-subjectID   = 'S01';
-isDebugMode = true;
+subjectID = 'S01';
 
 rng('shuffle');
 seedInfo = rng;
 
-if isDebugMode
-    Screen('Preference', 'SkipSyncTests', 1);
-else
-    Screen('Preference', 'SkipSyncTests', 0);
-end
+Screen('Preference', 'SkipSyncTests', 1);
 
 PsychDefaultSetup(1);
 
@@ -37,12 +32,8 @@ try
     frameTime = Screen('GetFlipInterval', window);
 
     %% [Part 2] 경로, 사진 사전 로딩, 실험 변수
-    scriptFolder = fileparts(mfilename('fullpath'));
-    if isempty(scriptFolder)
-        scriptFolder = pwd;
-    end
-    imageFolder = fullfile(scriptFolder, 'images');
-    saveFolder  = fullfile(scriptFolder, 'data');
+    imageFolder = fullfile(pwd, 'images');
+    saveFolder  = fullfile(pwd, 'data');
     if ~isfolder(saveFolder)
         mkdir(saveFolder);
     end
@@ -182,13 +173,5 @@ catch errInfo
     fclose('all');
     sca;
     ShowCursor;
-
-    if exist('trialResults', 'var') && ~isempty(trialResults)
-        resultTable = struct2table(trialResults, 'AsArray', true);
-        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
-        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
-    end
-
     rethrow(errInfo);
 end

@@ -9,17 +9,12 @@ clc;       % [역할] 명령 창 화면 지우기 | [왜] 이전 에러/로그�
 close all; % [역할] 열린 MATLAB figure 창 모두 닫기 | [왜] 백그라운드 그래프 창이 메모리를 점유하는 것 방지 | [대안] close(특정 창) | [선택] 일괄 정리
 sca;       % [역할] Screen('CloseAll')의 축약어, 열린 PTB 창 전부 닫기 | [왜] 이전 실행이 에러로 멈춰 화면이 남아있을 때 복구 | [대안] Screen('CloseAll') | [선택] 짧고 표준 관용구
 
-subjectID   = 'S01'; % [역할] 피험자 식별자 문자열 | [왜] 결과 CSV 파일명이 덮어씌워지지 않게 구분 | [대안] input/inputdlg로 매번 입력받기 | [선택] 최소 구현에선 하드코딩이 빠르고 창 가림 실수 없음
-isDebugMode = true;  % [역할] 디버그 모드 스위치 | [왜] 개발 중엔 Sync 경고를 완화하고 본 실험만 엄격 검사 | [대안] 스위치 없이 SkipSyncTests 숫자 직접 수정 | [선택] 한 줄로 개발/본실험 전환 가능
+subjectID = 'S01'; % [역할] 피험자 식별자 문자열 | [왜] 결과 CSV 파일명이 덮어씌워지지 않게 구분 | [대안] input/inputdlg로 매번 입력받기 | [선택] 최소 구현에선 하드코딩이 빠르고 창 가림 실수 없음
 
 rng('shuffle'); % [역할] 현재 시각으로 난수 시드 섞기 | [왜] MATLAB은 재시작마다 시드 0으로 고정돼 같은 순서만 나옴 | [대안] rng(고정숫자) | [선택] 피험자마다 다른 랜덤 순서 보장
 seedInfo = rng; % [역할] 방금 섞인 현재 시드/상태 구조체 저장 | [왜] 추후 CSV의 seedInfo.Seed로 rng(시드)를 호출해 동일 순서 재현 | [대안] s = rng('shuffle') | [선택] rng('shuffle') 반환값은 셔플 '이전' 상태이므로 반드시 두 줄로 분리
 
-if isDebugMode
-    Screen('Preference', 'SkipSyncTests', 1); % [역할] Sync 검사 경고 완화 | [왜] 일반 모니터/듀얼 화면에서 Sync 실패로 창이 안 열리는 것 방지 | [대안] 2(완전 생략) | [선택] Windows는 1로도 충분히 통과하며 기본 타이밍 로그 유지
-else
-    Screen('Preference', 'SkipSyncTests', 0); % [역할] 정밀 주사율 Sync 검사 | [왜] 본 실험에서는 프레임 드랍 없는 정확한 타이밍 검증 필요 | [대안] 1 | [선택] 본 실험 신뢰도 확보
-end
+Screen('Preference', 'SkipSyncTests', 1); % [역할] Sync 검사 경고 완화 | [왜] 일반 모니터/듀얼 화면에서 Sync 실패로 창이 안 열리는 것 방지 | [대안] 0(엄격 검사) / 2(완전 생략) | [선택] 실습/테스트 환경에서 창이 안정적으로 열리게 1 사용
 
 PsychDefaultSetup(1); % [역할] 키 이름 OS 통일(UnifyKeyNames) + 0~255 색상 체계 유지 | [왜] Mac/Windows 키 이름 차이 해결 | [대안] PsychDefaultSetup(2) 또는 KbName('UnifyKeyNames') 단독 호출 | [선택] (2)는 색상이 0~1 소수로 바뀌어 헷갈리므로 익숙한 0~255를 쓰는 (1) 선택
 
@@ -42,13 +37,9 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     frameTime = Screen('GetFlipInterval', window); % [역할] 1프레임 갱신 시간(예: 60Hz -> 0.0167초) | [왜] 예약 Flip 시 반 프레임 앞당겨 프레임 밀림 방지 | [대안] 고정 WaitSecs | [선택] 화면 갱신 주기에 딱 맞춘 정밀 타이밍
 
     %% [Part 2] 경로 설정 -> 사진 사전 로딩 -> 실험/기록 변수 준비
-    scriptFolder = fileparts(mfilename('fullpath')); % [역할] 현재 .m 파일이 있는 폴더 경로 추출 | [왜] 작업 폴더(pwd)가 달라도 images/data를 정확히 찾음 | [대안] pwd만 사용 | [선택] 실행 위치 독립성 확보
-    if isempty(scriptFolder)                         % [역할] 블록 실행(F9) 시 빈 문자열 방어 | [왜] F9 실행 시 mfilename이 빈 값을 반환함 | [대안] 방어 없이 pwd만 사용 | [선택] 전체 실행(F5)과 부분 실행(F9) 모두 지원
-        scriptFolder = pwd;
-    end
-    imageFolder = fullfile(scriptFolder, 'images'); % [역할] OS에 맞는 경로 구분자('\' 또는 '/')로 images 폴더 경로 조합 | [왜] 문자열 더하기('+')는 OS마다 깨질 수 있음 | [대안] [scriptFolder '/images'] | [선택] Cross-OS 안전
-    saveFolder  = fullfile(scriptFolder, 'data');   % [역할] 결과 CSV 저장 폴더 경로 | [왜] 코드와 결과 파일 분리 | [대안] 현재 폴더에 바로 저장 | [선택] 폴더 정리 및 관리 용이
-    if ~isfolder(saveFolder)                        % [역할] data 폴더가 없으면 자동 생성 | [왜] 없는 폴더에 writetable 시 에러 발생 | [대안] 수동으로 폴더 만들기 | [선택] 배포/실행 편의성
+    imageFolder = fullfile(pwd, 'images'); % [역할] 현재 폴더 안의 images 폴더 경로 | [왜] fullfile은 Mac('/')과 Windows('\') 구분자를 자동 처리 | [대안] 'images/' 직접 입력 | [선택] OS 호환성 유지
+    saveFolder  = fullfile(pwd, 'data');   % [역할] 결과 CSV 저장 폴더 경로 | [왜] 코드와 결과 파일 분리 | [대안] 현재 폴더에 바로 저장 | [선택] 폴더 정리 및 관리 용이
+    if ~isfolder(saveFolder)               % [역할] data 폴더가 없으면 자동 생성 | [왜] 없는 폴더에 writetable 시 에러 발생 | [대안] 수동으로 폴더 만들기 | [선택] 실행 편의성
         mkdir(saveFolder);
     end
 
@@ -185,18 +176,10 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     ShowCursor;                 % [역할] 숨긴 마우스 커서 복구
 
 catch errInfo
-    % [역할] 에러/ESC 중단 시 저장보다 화면·커서·키 잠금 복구를 먼저 실행 | [왜] 화면이 멈춘 채 에러가 나면 조작 불능 방지
+    % [역할] 에러/ESC 중단 시 화면·커서·키 잠금을 먼저 복구 | [왜] 화면이 멈춘 채 에러가 나면 조작 불능 방지 | [대안] 복구 생략 | [선택] 안전한 실험 종료 필수
     RestrictKeysForKbCheck([]);
     fclose('all');
     sca;
     ShowCursor;
-
-    if exist('trialResults', 'var') && ~isempty(trialResults) % [역할] ESC로 중간에 끊어도 그때까지 모은 데이터 안전 저장 | [대안] 저장 안 함 | [선택] 부분 데이터 손실 방지
-        resultTable = struct2table(trialResults, 'AsArray', true);
-        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
-        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
-    end
-
     rethrow(errInfo); % [역할] 실제 에러 원인을 MATLAB 명령 창에 그대로 출력 | [왜] 디버깅 시 어디서 멈췄는지 바로 확인 | [대안] disp(errInfo.message) | [선택] 스택 트레이스 보존
 end

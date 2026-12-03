@@ -4,27 +4,18 @@ clc;
 close all;
 sca;
 
-subjectID   = 'S01';
-isDebugMode = true;
+subjectID = 'S01';
 
 rng('shuffle');
 seedInfo = rng;
 
 if ismac
-    if isDebugMode
-        Screen('Preference', 'SkipSyncTests', 2);
-    else
-        Screen('Preference', 'SkipSyncTests', 0);
-    end
+    Screen('Preference', 'SkipSyncTests', 2);
     Screen('Preference', 'VisualDebugLevel', 1);
     % Intel Mac 텍스트 크래시 발생 시 아래 주석 해제
     % Screen('Preference', 'TextRenderer', 0);
 else
-    if isDebugMode
-        Screen('Preference', 'SkipSyncTests', 1);
-    else
-        Screen('Preference', 'SkipSyncTests', 0);
-    end
+    Screen('Preference', 'SkipSyncTests', 1);
 end
 
 PsychDefaultSetup(1);
@@ -37,7 +28,7 @@ try
     black        = BlackIndex(screenNumber);
     gray         = white / 2;
 
-    if ismac && isDebugMode
+    if ismac
         [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
     else
         [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
@@ -53,12 +44,8 @@ try
     frameTime = Screen('GetFlipInterval', window);
 
     %% [Part 2] 경로, 사진 사전 로딩, 실험 변수
-    scriptFolder = fileparts(mfilename('fullpath'));
-    if isempty(scriptFolder)
-        scriptFolder = pwd;
-    end
-    imageFolder = fullfile(scriptFolder, 'images');
-    saveFolder  = fullfile(scriptFolder, 'data');
+    imageFolder = fullfile(pwd, 'images');
+    saveFolder  = fullfile(pwd, 'data');
     if ~isfolder(saveFolder)
         mkdir(saveFolder);
     end
@@ -198,13 +185,5 @@ catch errInfo
     fclose('all');
     sca;
     ShowCursor;
-
-    if exist('trialResults', 'var') && ~isempty(trialResults)
-        resultTable = struct2table(trialResults, 'AsArray', true);
-        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
-        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
-    end
-
     rethrow(errInfo);
 end

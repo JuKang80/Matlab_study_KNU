@@ -192,5 +192,14 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
     resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'}; % [왜] CSV 열 이름을 보기 쉬운 한글로 변경
     timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss')); % [왜] 실행 시각을 파일명에 넣어 덮어쓰기 방지
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
-    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8'); % [왜] 한글 열 이름이 엑셀에서 깨지지 않도록 UTF-8 지정
+    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8'); % [왜] 한글 열 이름이 깨지지 않도록 UTF-8 지정
+    % [역할] 엑셀이 UTF-8 한글을 바로 인식하도록 파일 맨 앞에 BOM 3바이트(EF BB BF) 추가
+    % [왜] MATLAB writetable은 BOM 없는 UTF-8을 저장해 한국어 엑셀에서 글자가 깨질 수 있음
+    fid = fopen(csvFilePath, 'r');
+    rawBytes = fread(fid, '*uint8');
+    fclose(fid);
+    fid = fopen(csvFilePath, 'w');
+    fwrite(fid, [239, 187, 191], 'uint8');
+    fwrite(fid, rawBytes, 'uint8');
+    fclose(fid);
 end

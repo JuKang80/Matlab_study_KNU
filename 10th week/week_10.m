@@ -212,5 +212,12 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
     % 폴더 경로(saveFolder)와 조합된 파일명을 OS에 맞춰 합친다.
     
     writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
-    % 'Encoding', 'UTF-8' 옵션을 넣어 한글 열 이름이나 파일명이 깨지지 않게 한다. 
+    % 엑셀에서 한글이 깨지지 않도록 파일 맨 앞에 UTF-8 BOM(3바이트) 추가
+    fid = fopen(csvFilePath, 'r');
+    rawBytes = fread(fid, '*uint8');
+    fclose(fid);
+    fid = fopen(csvFilePath, 'w');
+    fwrite(fid, [239, 187, 191], 'uint8');
+    fwrite(fid, rawBytes, 'uint8');
+    fclose(fid);
 end

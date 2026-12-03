@@ -180,4 +180,11 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
     timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
     writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
+    fid = fopen(csvFilePath, 'r');
+    rawBytes = fread(fid, '*uint8');
+    fclose(fid);
+    fid = fopen(csvFilePath, 'w');
+    fwrite(fid, [239, 187, 191], 'uint8');
+    fwrite(fid, rawBytes, 'uint8');
+    fclose(fid);
 end

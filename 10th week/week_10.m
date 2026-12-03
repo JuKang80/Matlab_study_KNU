@@ -9,7 +9,7 @@ close all;
 sca;
 
 % 참가자 번호 기록
-subjectID   = 'S01';
+subjectID = 'S01';
 Screen('Preference', 'SkipSyncTests', 1);
 
 rng('shuffle'); % 매트랩은 종료 후 시작시 같은 난수번호를 가진다. 그것에 의해 동일하게 랜덤하지만 같은 순서를 가질 수 있다. 섞어서 그것을 방지한다. 
@@ -19,10 +19,10 @@ PsychDefaultSetup(1);
 
 try
     % 스크린 번호와 색 지정
-    screens      = Screen('Screens');
+    screens = Screen('Screens');
     screenNumber = max(screens);
-    white        = WhiteIndex(screenNumber);
-    gray         = white / 2;
+    white = WhiteIndex(screenNumber);
+    gray = white / 2;
 
     % 기타 설정
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
@@ -31,14 +31,14 @@ try
     HideCursor; % 커서 없앰
 
     % 모니터에 대한 정보 가져옴 
-    screenWidth  = windowRect(3);
+    screenWidth = windowRect(3);
     screenHeight = windowRect(4);
     [centerX, centerY] = RectCenter(windowRect);
     frameTime = Screen('GetFlipInterval', window); % 1프레임당 시간 가져옴
 
     % 파일 경로 관련 
     imageFolder = 'images'; % 사진이 들어있는 폴더 경로 
-    saveFolder  = 'data'; % 데이터가 들어있는 폴더 경로 
+    saveFolder = 'data'; % 데이터가 들어있는 폴더 경로 
     if ~isfolder(saveFolder) % data 폴더가 없으면 새로 만들기 
         mkdir(saveFolder);
     end
@@ -55,19 +55,19 @@ try
 
     for i = 1:imageCount % 이미지 개수만큼 미리 GPU에 올린다. 
         imageNames{i} = imageFiles(i).name; % csv 기록용 파일명 저장 
-        imageData     = imread(fullfile(imageFolder, imageFiles(i).name)); % i번째 순서에서 i번째 파일 이름을 이미지 행렬로 읽음
+        imageData = imread(fullfile(imageFolder, imageFiles(i).name)); % i번째 순서에서 i번째 파일 이름을 이미지 행렬로 읽음
         [origHeight, origWidth, ~] = size(imageData); % imageData의 세로 길이(높이)와 가로 길이(너비)를 구해서 각각 변수에 저장하는 코드. 마지막 RGB값은 필요없음
-        minSide      = min(origHeight, origWidth); % 가로·세로 중 짧은 변을 기준으로 정사각형 크기를 정한다.
+        minSide = min(origHeight, origWidth); % 가로·세로 중 짧은 변을 기준으로 정사각형 크기를 정한다.
         cropBox(i,:) = CenterRectOnPoint([0, 0, minSide, minSide], origWidth / 2, origHeight / 2);
         % 원본 사진 정중앙(origWidth/2, origHeight/2)에 minSide x minSide 정사각형 틀을 올려 자를 영역(cropBox)을 저장한다.
         imageTextures(i) = Screen('MakeTexture', window, imageData); % GPU가 일하기 쉽게 imageData를 변환해주는 코드이다.
     end 
 
-    randomOrder   = randperm(imageCount); % 랜덤하게 하는데 randperm으로 중복없이. 
-    spaceKey      = KbName('space'); % 키보드 입력 
-    escKey        = KbName('ESCAPE'); % 키보드 입력 
+    randomOrder = randperm(imageCount); % 랜덤하게 하는데 randperm으로 중복없이. 
+    spaceKey = KbName('space'); % 키보드 입력 
+    escKey = KbName('ESCAPE'); % 키보드 입력 
     fixationCross = [-15, 15, 0, 0; 0, 0, -15, 15]; % 고정점 미리 만들기
-    trialResults  = struct([]); % struct([])는 크기가 0x0인 행렬을 만든다. 여기에 차곡차곡 쌓을 것이다. 
+    trialResults = struct([]); % struct([])는 크기가 0x0인 행렬을 만든다. 여기에 차곡차곡 쌓을 것이다. 
 
     KbReleaseWait; % 혹시 모를 키보드 입력 방지 
 
@@ -87,7 +87,7 @@ try
     imageX = centerX + circleRadius * cosd(angles); 
     % circleRadius * cosd(angles)는 중심에서 가로(오른쪽/왼쪽)로 얼마나 떨어져 있는지 계산한다. 
     % cosd는 도(Degree) 단위를 바로 계산해 준다. 
-    imageY  = centerY + circleRadius * sind(angles);
+    imageY = centerY + circleRadius * sind(angles);
     % circleRadius * sind(angles)는 중심에서 세로(위쪽/아래쪽)로 얼마나 떨어져 있는지 계산한다. 
 
 
@@ -111,7 +111,7 @@ try
     % 랜덤하게 한장씩 제시
     singleSize = round(min(screenWidth, screenHeight) * 0.60); % 화면의 가로 세로 중 짧은것을 구하여 60%만 사용한다. 
     % round로 반올림하여 정수를 사용한다. 
-    singleBox  = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY); 
+    singleBox = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY); 
     % 가로 세로가 singleSize인 박스를 만들어 이 박스의 정중앙이 화면의 중앙에 오게 만든다(centerX, centerY). 
 
     for trial = 1:imageCount
@@ -139,11 +139,11 @@ try
         reactionTime = keyPressTime - imageStartTime;
         % RT는 키를 누른 시간에서 이미지가 시작된 시간을 빼서 계산했다. 
 
-        trialResults(trial).subjectID    = string(subjectID); % 현재 시행(trial) 결과 칸에 참가자 고유 ID를 저장한다.
-        trialResults(trial).randSeed     = seedInfo.Seed; % 나중에 무작위 순서를 똑같이 재현할 수 있도록 난수 시드 번호를 저장한다.
-        trialResults(trial).trialNum     = trial; % 몇 번째 시행인지(진행 순서 번호)를 저장한다.
-        trialResults(trial).imageNum     = currentImageIdx; % 이번에 제시된 이미지의 원래 인덱스(고유 번호)를 저장한다.
-        trialResults(trial).imageName    = string(imageNames{currentImageIdx}); % 이번에 제시된 이미지의 파일 이름을 문자열로 저장한다.
+        trialResults(trial).subjectID = string(subjectID); % 현재 시행(trial) 결과 칸에 참가자 고유 ID를 저장한다.
+        trialResults(trial).randSeed = seedInfo.Seed; % 나중에 무작위 순서를 똑같이 재현할 수 있도록 난수 시드 번호를 저장한다.
+        trialResults(trial).trialNum = trial; % 몇 번째 시행인지(진행 순서 번호)를 저장한다.
+        trialResults(trial).imageNum = currentImageIdx; % 이번에 제시된 이미지의 원래 인덱스(고유 번호)를 저장한다.
+        trialResults(trial).imageName = string(imageNames{currentImageIdx}); % 이번에 제시된 이미지의 파일 이름을 문자열로 저장한다.
         trialResults(trial).reactionTime = reactionTime; % 위에서 계산한 참가자의 반응시간(RT)을 저장한다.
     end
 
@@ -201,7 +201,7 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
     resultTable = struct2table(trialResults, 'AsArray', true); % 구조체 배열을 표(table)로 변환한다. ('AsArray', true는 1행이어도 표 형태 유지)
     % 구조체의 영문 필드명(subjectID, randSeed, trialNum, imageNum, imageName, reactionTime)을 그대로 CSV 열 제목으로 사용한다.
 
-    timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+    timeText = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     % 파일명이 겹쳐서 덮어써지는 것을 막기 위해 '년월일_시분초' 형태의 타임스탬프를 만든다.
 
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));

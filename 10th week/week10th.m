@@ -25,10 +25,10 @@ end
 PsychDefaultSetup(1);
 
 try
-    screens      = Screen('Screens');
+    screens = Screen('Screens');
     screenNumber = max(screens);
-    white        = WhiteIndex(screenNumber);
-    gray         = white / 2;
+    white = WhiteIndex(screenNumber);
+    gray = white / 2;
 
     if ismac
         [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
@@ -40,14 +40,14 @@ try
     Screen('TextSize', window, 24);
     HideCursor;
 
-    screenWidth  = windowRect(3);
+    screenWidth = windowRect(3);
     screenHeight = windowRect(4);
     [centerX, centerY] = RectCenter(windowRect);
     frameTime = Screen('GetFlipInterval', window);
 
     % 파일 경로 관련
     imageFolder = 'images';
-    saveFolder  = 'data';
+    saveFolder = 'data';
     if ~isfolder(saveFolder)
         mkdir(saveFolder);
     end
@@ -63,32 +63,32 @@ try
 
     for i = 1:imageCount
         imageNames{i} = imageFiles(i).name;
-        imageData     = imread(fullfile(imageFolder, imageFiles(i).name));
+        imageData = imread(fullfile(imageFolder, imageFiles(i).name));
         [origHeight, origWidth, ~] = size(imageData);
-        minSide      = min(origHeight, origWidth);
+        minSide = min(origHeight, origWidth);
         cropBox(i,:) = CenterRectOnPoint([0, 0, minSide, minSide], origWidth / 2, origHeight / 2);
         imageTextures(i) = Screen('MakeTexture', window, imageData);
     end
 
-    randomOrder   = randperm(imageCount);
-    spaceKey      = KbName('space');
-    escKey        = KbName('ESCAPE');
+    randomOrder = randperm(imageCount);
+    spaceKey = KbName('space');
+    escKey = KbName('ESCAPE');
     fixationCross = [-15, 15, 0, 0; 0, 0, -15, 15];
-    trialResults  = struct([]);
+    trialResults = struct([]);
 
     KbReleaseWait;
 
     %% [Part 3] 첫 화면: 원형 배치(Visual Search)
     Screen('FillRect', window, gray);
 
-    circleRadius  = min(screenWidth, screenHeight) * 0.28;
+    circleRadius = min(screenWidth, screenHeight) * 0.28;
     spacePerImage = (2 * pi * circleRadius) / imageCount;
-    thumbSize     = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
+    thumbSize = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
 
-    angles      = linspace(0, 360, imageCount + 1);
+    angles = linspace(0, 360, imageCount + 1);
     angles(end) = [];
-    imageX      = centerX + circleRadius * cosd(angles);
-    imageY      = centerY + circleRadius * sind(angles);
+    imageX = centerX + circleRadius * cosd(angles);
+    imageY = centerY + circleRadius * sind(angles);
 
     for i = 1:imageCount
         targetBox = CenterRectOnPoint([0, 0, thumbSize, thumbSize], imageX(i), imageY(i));
@@ -102,7 +102,7 @@ try
 
     % 랜덤하게 한장씩 제시
     singleSize = round(min(screenWidth, screenHeight) * 0.60);
-    singleBox  = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY);
+    singleBox = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY);
 
     for trial = 1:imageCount
         KbReleaseWait;
@@ -120,11 +120,11 @@ try
         keyPressTime = waitForSpace(spaceKey, escKey);
         reactionTime = keyPressTime - imageStartTime;
 
-        trialResults(trial).subjectID    = string(subjectID);
-        trialResults(trial).randSeed     = seedInfo.Seed;
-        trialResults(trial).trialNum     = trial;
-        trialResults(trial).imageNum     = currentImageIdx;
-        trialResults(trial).imageName    = string(imageNames{currentImageIdx});
+        trialResults(trial).subjectID = string(subjectID);
+        trialResults(trial).randSeed = seedInfo.Seed;
+        trialResults(trial).trialNum = trial;
+        trialResults(trial).imageNum = currentImageIdx;
+        trialResults(trial).imageName = string(imageNames{currentImageIdx});
         trialResults(trial).reactionTime = reactionTime;
     end
 
@@ -174,7 +174,7 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
         return;
     end
     resultTable = struct2table(trialResults, 'AsArray', true);
-    timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+    timeText = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
     writetable(resultTable, csvFilePath);
 end

@@ -13,7 +13,7 @@ clc;       % [역할] 명령 창 화면 지우기 | [왜] 이전 에러/로그�
 close all; % [역할] 열린 MATLAB figure 창 모두 닫기 | [왜] 백그라운드 그래프 창이 메모리를 점유하는 것 방지 | [대안] close(특정 창) | [선택] 일괄 정리
 sca;       % [역할] Screen('CloseAll')의 축약어, 열린 PTB 창 전부 닫기 | [왜] 이전 실행이 에러로 멈춰 화면이 남아있을 때 복구 | [대안] Screen('CloseAll') | [선택] 짧고 표준 관용구
 
-subjectID   = 'S01'; % [역할] 피험자 식별자 문자열 | [왜] 결과 CSV 파일명이 덮어씌워지지 않게 구분 | [대안] input/inputdlg로 매번 입력받기 | [선택] 최소 구현에선 하드코딩이 빠르고 창 가림 실수 없음
+subjectID = 'S01'; % [역할] 피험자 식별자 문자열 | [왜] 결과 CSV 파일명이 덮어씌워지지 않게 구분 | [대안] input/inputdlg로 매번 입력받기 | [선택] 최소 구현에선 하드코딩이 빠르고 창 가림 실수 없음
 isDebugMode = true;  % [역할] 연습/실전 모드 스위치 | [왜] 한 줄만 true/false로 바꿔 연습(Sync 완화)과 본 실험(엄격 검사)을 전환 | [대안] 아래 SkipSyncTests 숫자를 매번 직접 고치기 | [선택] 실수 방지용 스위치
 
 rng('shuffle'); % [역할] 현재 시각으로 난수 시드 섞기 | [왜] MATLAB은 재시작마다 시드 0으로 고정돼 같은 순서만 나옴 | [대안] rng(고정숫자) | [선택] 피험자마다 다른 랜덤 순서 보장
@@ -29,17 +29,17 @@ PsychDefaultSetup(1); % [역할] 키 이름 OS 통일(UnifyKeyNames) + 0~255 색
 
 try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [왜] 창이 열린 채 멈추면 마우스/키보드가 잠길 수 있음 | [대안] try 없이 작성 | [선택] PTB 실험에서는 화면 복구와 데이터 보존을 위해 필수
 
-    screens      = Screen('Screens');        % [역할] 연결된 모니터 번호 목록 조회 | [왜] 단일/듀얼 모니터 번호를 동적으로 얻기 위함 | [대안] 0 하드코딩 | [선택] 보조 모니터 연결 환경 대응
+    screens = Screen('Screens');        % [역할] 연결된 모니터 번호 목록 조회 | [왜] 단일/듀얼 모니터 번호를 동적으로 얻기 위함 | [대안] 0 하드코딩 | [선택] 보조 모니터 연결 환경 대응
     screenNumber = max(screens);             % [역할] 가장 큰 번호의 모니터 선택 | [왜] 보조(실험용) 모니터가 보통 1, 2번으로 잡힘 | [대안] min(screens) | [선택] 실험용 외부 모니터 우선 선택 표준
-    white        = WhiteIndex(screenNumber); % [역할] 해당 모니터의 흰색 값(보통 255) 조회 | [왜] 모니터 색 깊이에 따라 자동 맞춤 | [대안] 255 직접 입력 | [선택] 하드웨어 호환성
-    gray         = white / 2;                % [역할] 중간 회색 배경값 계산 | [왜] 흰/검은 배경은 눈부심과 잔상(교란 변인)을 유발 | [대안] [128 128 128] | [선택] white 기준 비율로 깔끔하게 계산
+    white = WhiteIndex(screenNumber); % [역할] 해당 모니터의 흰색 값(보통 255) 조회 | [왜] 모니터 색 깊이에 따라 자동 맞춤 | [대안] 255 직접 입력 | [선택] 하드웨어 호환성
+    gray = white / 2;                % [역할] 중간 회색 배경값 계산 | [왜] 흰/검은 배경은 눈부심과 잔상(교란 변인)을 유발 | [대안] [128 128 128] | [선택] white 기준 비율로 깔끔하게 계산
 
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray); % [역할] 회색 전체 화면 창 열기 | [왜] 실제 자극을 그릴 창 핸들(window)과 해상도(windowRect) 획득 | [대안] [0 0 1280 800] 창 모드 | [선택] Windows 본 실험 표준은 전체 화면
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA'); % [역할] 알파(투명도) 블렌딩 활성화 | [왜] 텍스트 테두리 안티에일리어싱과 PNG 투명 배경 깨짐 방지 | [대안] 생략 | [선택] 글자·이미지 품질 확보
     Screen('TextSize', window, 24); % [역할] 안내 문구 기본 글자 크기 설정 | [왜] 기본값이 너무 작거나 OS마다 다름 | [대안] DrawFormattedText마다 크기 변경 | [선택] 한 번에 통일
     HideCursor;                     % [역할] 마우스 커서 숨기기 | [왜] 화면 위 커서가 피험자 시선을 끄는 교란 변인 제거 | [대안] ShowCursor 유지 | [선택] 키보드 과제이므로 커서 숨김이 표준
 
-    screenWidth  = windowRect(3);            % [역할] 화면 가로 픽셀 수 | [왜] 창 크기에 비례한 배치 계산 | [대안] 1920 하드코딩 | [선택] 어떤 해상도에서도 깨지지 않게 동적 계산
+    screenWidth = windowRect(3);            % [역할] 화면 가로 픽셀 수 | [왜] 창 크기에 비례한 배치 계산 | [대안] 1920 하드코딩 | [선택] 어떤 해상도에서도 깨지지 않게 동적 계산
     screenHeight = windowRect(4);            % [역할] 화면 세로 픽셀 수 | [왜] 상동 | [대안] 1080 하드코딩 | [선택] 상동
     [centerX, centerY] = RectCenter(windowRect); % [역할] 화면 정중앙 좌표 | [왜] 응시점·원형 배치·사진 중앙 정렬 기준점 | [대안] [screenWidth/2, screenHeight/2] | [선택] PTB 내장 함수가 의도가 더 명확
     frameTime = Screen('GetFlipInterval', window); % [역할] 1프레임 갱신 시간(예: 60Hz -> 0.0167초) | [왜] 예약 Flip 시 반 프레임 앞당겨 프레임 밀림 방지 | [대안] 고정 WaitSecs | [선택] 화면 갱신 주기에 딱 맞춘 정밀 타이밍
@@ -47,7 +47,7 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     %% [Part 2] 경로 설정 -> 사진 정중앙 크롭 & 사전 로딩 -> 실험/기록 변수 준비
     % [쉬운 이해] MATLAB에서 10th week 폴더를 열어두고 F5로 실행하면 그냥 'images', 'data'만 써도 알아서 현재 폴더 안의 폴더를 찾습니다.
     imageFolder = 'images'; % [역할] 사진이 들어있는 상대 폴더 경로 | [왜] 현재 작업 폴더(10th week) 기준으로 바로 찾기 때문 | [대안] fileparts(mfilename('fullpath')) | [선택] 훨씬 짧고 직관적
-    saveFolder  = 'data';   % [역할] 결과 CSV 저장 폴더 경로 | [왜] 코드와 결과 파일 분리 | [대안] 현재 폴더에 바로 저장 | [선택] 폴더 정리 용이
+    saveFolder = 'data';   % [역할] 결과 CSV 저장 폴더 경로 | [왜] 코드와 결과 파일 분리 | [대안] 현재 폴더에 바로 저장 | [선택] 폴더 정리 용이
     if ~isfolder(saveFolder) % [역할] data 폴더가 없으면 자동 생성 | [왜] 없는 폴더에 writetable 시 에러 발생 | [대안] 수동으로 폴더 만들기 | [선택] 실행 편의성
         mkdir(saveFolder);
     end
@@ -67,36 +67,36 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
 
     for i = 1:imageCount % [역할] 실험 시작 전 모든 사진을 정중앙 정사각형으로 크롭 후 GPU 텍스처로 사전 로딩
         imageNames{i} = imageFiles(i).name; % [역할] CSV 기록용 파일명 저장
-        imageData     = imread(fullfile(imageFolder, imageFiles(i).name)); % [왜] 디스크 읽기는 느리므로 루프 밖에서 미리 수행 | [대안] 매 시행마다 imread | [선택] 프레임 드랍 방지
+        imageData = imread(fullfile(imageFolder, imageFiles(i).name)); % [왜] 디스크 읽기는 느리므로 루프 밖에서 미리 수행 | [대안] 매 시행마다 imread | [선택] 프레임 드랍 방지
         [origHeight, origWidth, ~] = size(imageData);
         % [역할] 원본 정중앙(origWidth/2, origHeight/2)에 짧은 변(minSide) 크기의 정사각형 자를 틀(cropBox) 계산
         % [왜] 행렬 슬라이싱(+1/-1) 대신 이미 쓰는 CenterRectOnPoint를 재사용하면 코드가 짧고 설명이 직관적임
         % [대안] imageData(startY:..., startX:..., :) 직접 슬라이싱 또는 imcrop(툴박스 필요)
-        minSide      = min(origHeight, origWidth);
+        minSide = min(origHeight, origWidth);
         cropBox(i,:) = CenterRectOnPoint([0, 0, minSide, minSide], origWidth / 2, origHeight / 2);
         imageTextures(i) = Screen('MakeTexture', window, imageData); % [왜] 원본 전체를 GPU 텍스처로 올리고 그릴 때 cropBox만 잘라 씀
     end
 
-    randomOrder   = randperm(imageCount); % [역할] 1~imageCount를 중복 없이 무작위 섞기 | [왜] 순서 효과 통제 및 모든 사진 1회씩 보장 | [대안] 루프 안 randi | [선택] randi는 같은 사진이 중복 출현할 수 있음
-    spaceKey      = KbName('space');      % [역할] 스페이스바 키 코드 조회 | [왜] 숫자 키코드(예: 32/49)는 OS마다 다름 | [대안] 숫자 직접 입력 | [선택] OS 독립적
-    escKey        = KbName('ESCAPE');     % [역할] ESC 키 코드 조회 | [왜] 언제든 안전하게 실험 중단 | [대안] 중단 키 없음 | [선택] 전체화면 잠김 방지 필수 안전장치
+    randomOrder = randperm(imageCount); % [역할] 1~imageCount를 중복 없이 무작위 섞기 | [왜] 순서 효과 통제 및 모든 사진 1회씩 보장 | [대안] 루프 안 randi | [선택] randi는 같은 사진이 중복 출현할 수 있음
+    spaceKey = KbName('space');      % [역할] 스페이스바 키 코드 조회 | [왜] 숫자 키코드(예: 32/49)는 OS마다 다름 | [대안] 숫자 직접 입력 | [선택] OS 독립적
+    escKey = KbName('ESCAPE');     % [역할] ESC 키 코드 조회 | [왜] 언제든 안전하게 실험 중단 | [대안] 중단 키 없음 | [선택] 전체화면 잠김 방지 필수 안전장치
     fixationCross = [-15, 15, 0, 0; 0, 0, -15, 15]; % [역할] 중앙(+) 십자선 2개 선분 좌표 | [왜] DrawLines용 2x4 행렬 규격 | [대안] DrawFormattedText('+') | [선택] 폰트 렌더링 오차 없이 정확한 정중앙 선분
-    trialResults  = struct([]);           % [역할] 결과 기록용 빈 구조체 | [왜] 열 이름표로 기록해 열 순서 실수 방지 | [대안] 숫자 행렬(zeros) | [선택] 문자열(파일명)과 숫자를 함께 표로 저장하기 좋음
+    trialResults = struct([]);           % [역할] 결과 기록용 빈 구조체 | [왜] 열 이름표로 기록해 열 순서 실수 방지 | [대안] 숫자 행렬(zeros) | [선택] 문자열(파일명)과 숫자를 함께 표로 저장하기 좋음
 
     KbReleaseWait; % [역할] 시작 전 눌려 있던 키가 떼어질 때까지 대기 | [왜] 실행 단축키(F5/Enter) 잔여 입력이 첫 화면을 바로 넘기는 것 방지 | [대안] WaitSecs(0.5) | [선택] 고정 시간 대기보다 정확하고 빠름
 
     %% [Part 3] 첫 화면: Visual Search 원형 배치 & 키 입력 대기
     Screen('FillRect', window, gray); % [역할] 백버퍼 전체를 회색으로 칠해 이전 잔상 지우기 | [왜] 깨끗한 도화지 준비 | [대안] Flip 시 자동 지우기 | [선택] 명시적 초기화가 가독성 좋음
 
-    circleRadius  = min(screenWidth, screenHeight) * 0.28; % [역할] 원 반지름 = 짧은 변의 28% | [왜] 16:9 화면에서도 위아래가 안 잘리고 6시 방향 사진과 하단 문구가 안 겹침 | [대안] 고정 픽셀(300) | [선택] 해상도 무관 비율 배치
+    circleRadius = min(screenWidth, screenHeight) * 0.28; % [역할] 원 반지름 = 짧은 변의 28% | [왜] 16:9 화면에서도 위아래가 안 잘리고 6시 방향 사진과 하단 문구가 안 겹침 | [대안] 고정 픽셀(300) | [선택] 해상도 무관 비율 배치
     spacePerImage = (2 * pi * circleRadius) / imageCount;  % [역할] 원 둘레를 사진 수로 나눈 1장당 할당 간격 | [왜] 사진이 많아질수록 1장당 공간을 줄여 겹침 방지 | [대안] 2*r*sin(pi/N) 현의 길이 | [선택] 둘레 나누기가 직관적이고 설명이 쉬움
-    thumbSize     = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65)); % [역할] 모든 사진이 똑같이 쓸 정사각형 한 변 크기 | [왜] 이미 정중앙 크롭을 했으므로 모든 사진이 찌그러짐 없이 100% 동일 크기로 제시됨
+    thumbSize = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65)); % [역할] 모든 사진이 똑같이 쓸 정사각형 한 변 크기 | [왜] 이미 정중앙 크롭을 했으므로 모든 사진이 찌그러짐 없이 100% 동일 크기로 제시됨
 
     % [4주차 패턴 + PTB 표준] linspace로 0~360도를 N등분하고, 겹치는 끝점(360도 == 0도) 제거 후 cosd/sind로 한 번에 좌표 계산
-    angles      = linspace(0, 360, imageCount + 1); % [역할] 0~360도를 N+1개 각도로 균등 분할 | [왜] 4주차 도(degree) 단위 패턴 그대로 재사용 | [대안] for문 안 (i-1)*360/N | [선택] 한 줄로 각도 배열 생성
+    angles = linspace(0, 360, imageCount + 1); % [역할] 0~360도를 N+1개 각도로 균등 분할 | [왜] 4주차 도(degree) 단위 패턴 그대로 재사용 | [대안] for문 안 (i-1)*360/N | [선택] 한 줄로 각도 배열 생성
     angles(end) = [];                               % [역할] 마지막 끝점(360도) 제거 | [왜] 0도와 360도는 같은 위치라 안 빼면 첫 사진과 마지막 사진이 겹침 | [대안] 1:end-1 인덱싱 | [선택] PTB 커뮤니티 가장 표준적인 관용구
-    imageX      = centerX + circleRadius * cosd(angles); % [역할] 모든 사진의 X좌표 한 번에 계산 | [왜] 도(degree) 단위 cosd로 라디안 변환 없이 직관적 | [대안] cos(deg2rad(angles)) | [선택] 4주차 cosd/sind 패턴과 통일
-    imageY      = centerY + circleRadius * sind(angles); % [역할] 모든 사진의 Y좌표 한 번에 계산 | [왜] 상동 | [대안] 상동 | [선택] 상동
+    imageX = centerX + circleRadius * cosd(angles); % [역할] 모든 사진의 X좌표 한 번에 계산 | [왜] 도(degree) 단위 cosd로 라디안 변환 없이 직관적 | [대안] cos(deg2rad(angles)) | [선택] 4주차 cosd/sind 패턴과 통일
+    imageY = centerY + circleRadius * sind(angles); % [역할] 모든 사진의 Y좌표 한 번에 계산 | [왜] 상동 | [대안] 상동 | [선택] 상동
 
     for i = 1:imageCount % [역할] 모든 사진을 동일한 thumbSize x thumbSize 크기로 원형 위치에 그리기
         targetBox = CenterRectOnPoint([0, 0, thumbSize, thumbSize], imageX(i), imageY(i)); % [역할] 정사각형 박스를 (imageX(i), imageY(i)) 중심에 배치
@@ -110,7 +110,7 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
 
     %% [Part 4] 메인 실험 루프: 랜덤 순서로 1장씩 제시 & 반응시간 기록
     singleSize = round(min(screenWidth, screenHeight) * 0.60); % [역할] 단독 제시 시 모든 사진이 똑같이 쓸 정사각형 크기(화면 짧은 변의 60%)
-    singleBox  = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY); % [역할] 정중앙 고정 박스 (매 시행 동일한 위치·크기)
+    singleBox = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY); % [역할] 정중앙 고정 박스 (매 시행 동일한 위치·크기)
 
     for trial = 1:imageCount
         KbReleaseWait;                       % [역할] 시행 시작 전 키 잔여 입력 방지 | [왜] 이전 시행 키가 남아있으면 RT가 0초대로 기록됨 | [대안] 생략 | [선택] 데이터 오염 방지
@@ -130,11 +130,11 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
         reactionTime = keyPressTime - imageStartTime;  % [역할] 반응시간 = 키 눌린 시각 - 실제 사진 출력 시각
 
         % [역할] 이번 시행 결과를 구조체(영문 필드명)로 기록 | [왜] MATLAB 구조체 필드명은 영문/숫자/_만 허용되므로 영문으로 기록하고 CSV 저장 시 한글 열 이름으로 바꿈
-        trialResults(trial).subjectID    = string(subjectID);
-        trialResults(trial).randSeed     = seedInfo.Seed;
-        trialResults(trial).trialNum     = trial;
-        trialResults(trial).imageNum     = currentImageIdx;
-        trialResults(trial).imageName    = string(imageNames{currentImageIdx});
+        trialResults(trial).subjectID = string(subjectID);
+        trialResults(trial).randSeed = seedInfo.Seed;
+        trialResults(trial).trialNum = trial;
+        trialResults(trial).imageNum = currentImageIdx;
+        trialResults(trial).imageName = string(imageNames{currentImageIdx});
         trialResults(trial).reactionTime = reactionTime;
     end
 
@@ -188,7 +188,7 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
         return;
     end
     resultTable = struct2table(trialResults, 'AsArray', true); % [왜] 'AsArray', true는 1행만 있어도 안전하게 표로 변환 (영문 필드명이 그대로 CSV 열 제목이 됨)
-    timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss')); % [왜] 실행 시각을 파일명에 넣어 덮어쓰기 방지
+    timeText = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss')); % [왜] 실행 시각을 파일명에 넣어 덮어쓰기 방지
     csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
     writetable(resultTable, csvFilePath); % [왜] 영문 열 제목만 사용하므로 별도 BOM 처리 없이 어느 엑셀에서도 안 깨지고 바로 열림
 end

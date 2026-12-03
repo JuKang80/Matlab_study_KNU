@@ -2,33 +2,24 @@
 % 2. 첫 화면에 사진 목록 5장을 보여주세요.
 % 3. 키보드를 누르면 1장씩 랜덤한 순서로 보여주세요.
 
-%% [Part 1] 기본 세팅 및 Windows / Intel Mac 호환 초기화
+% 기본설정 (Windows / Intel Mac 겸용)
 clear;
 clc;
 close all;
 sca;
 
-subjectID   = 'S01';
-isDebugMode = true;
+subjectID = 'S01';
 
 rng('shuffle');
 seedInfo = rng;
 
 if ismac
-    if isDebugMode
-        Screen('Preference', 'SkipSyncTests', 2);
-    else
-        Screen('Preference', 'SkipSyncTests', 0);
-    end
+    Screen('Preference', 'SkipSyncTests', 2);
     Screen('Preference', 'VisualDebugLevel', 1);
     % Intel Mac 텍스트 크래시 발생 시 아래 주석 해제
     % Screen('Preference', 'TextRenderer', 0);
 else
-    if isDebugMode
-        Screen('Preference', 'SkipSyncTests', 1);
-    else
-        Screen('Preference', 'SkipSyncTests', 0);
-    end
+    Screen('Preference', 'SkipSyncTests', 1);
 end
 
 PsychDefaultSetup(1);
@@ -39,7 +30,7 @@ try
     white        = WhiteIndex(screenNumber);
     gray         = white / 2;
 
-    if ismac && isDebugMode
+    if ismac
         [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
     else
         [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
@@ -54,16 +45,14 @@ try
     [centerX, centerY] = RectCenter(windowRect);
     frameTime = Screen('GetFlipInterval', window);
 
-    %% [Part 2] 경로, 사진 정중앙 크롭 & 사전 로딩, 실험 변수
+    % 파일 경로 관련
     imageFolder = 'images';
     saveFolder  = 'data';
     if ~isfolder(saveFolder)
         mkdir(saveFolder);
     end
 
-    imageFiles = [dir(fullfile(imageFolder, '*.png')); ...
-                  dir(fullfile(imageFolder, '*.jpg')); ...
-                  dir(fullfile(imageFolder, '*.jpeg'))];
+    imageFiles = [dir(fullfile(imageFolder, '*.png')); dir(fullfile(imageFolder, '*.jpg')); dir(fullfile(imageFolder, '*.jpeg'))];
     if isempty(imageFiles)
         error('images 폴더에 사진이 없습니다: %s', imageFolder);
     end
@@ -108,13 +97,12 @@ try
         Screen('DrawTexture', window, imageTextures(i), [], targetBox);
     end
 
-    DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', ...
-        'center', round(screenHeight * 0.93), white);
+    DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', 'center', round(screenHeight * 0.93), white);
     Screen('Flip', window);
 
     waitForSpace(spaceKey, escKey);
 
-    %% [Part 4] 메인 루프: 랜덤 1장씩 제시
+    % 랜덤하게 한장씩 제시
     singleSize = round(min(screenWidth, screenHeight) * 0.60);
     singleBox  = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY);
 
@@ -128,8 +116,7 @@ try
 
         Screen('FillRect', window, gray);
         Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
-        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), ...
-            'center', round(screenHeight * 0.90), white);
+        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), 'center', round(screenHeight * 0.90), white);
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime);
 
         keyPressTime = waitForSpace(spaceKey, escKey);
@@ -143,7 +130,6 @@ try
         trialResults(trial).reactionTime = reactionTime;
     end
 
-    %% [Part 5] 종료 및 결과 저장
     Screen('FillRect', window, gray);
     DrawFormattedText(window, 'Experiment Finished! Thank you.', 'center', 'center', white);
     Screen('Flip', window);
@@ -169,7 +155,7 @@ catch errInfo
     rethrow(errInfo);
 end
 
-%% [로컬 함수] 중복 키 대기 & CSV 저장
+% [로컬 함수] 중복 키 대기 & CSV 저장
 function pressTime = waitForSpace(spaceKey, escKey)
     RestrictKeysForKbCheck([spaceKey, escKey]);
     while true

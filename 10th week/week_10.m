@@ -57,6 +57,9 @@ try
         imageNames{i} = imageFiles(i).name; % csv 기록용 파일명 저장 
         imageData     = imread(fullfile(imageFolder, imageFiles(i).name)); % i번째 순서에서 i번째 파일 이름을 이미지 행렬로 읽음
         [origHeight, origWidth, ~] = size(imageData); % imageData의 세로 길이(높이)와 가로 길이(너비)를 구해서 각각 변수에 저장하는 코드. 마지막 RGB값은 필요없음
+        minSide   = min(origHeight, origWidth); % 가로·세로 중 짧은 변을 기준으로 삼는다.
+        startY    = floor((origHeight - minSide) / 2) + 1; % 정중앙 크롭 시작 Y좌표
+        startX    = floor((origWidth  - minSide) / 2) + 1; % 정중앙 크롭 시작 X좌표
         imageData = imageData(startY : startY + minSide - 1, startX : startX + minSide - 1, :);
         imageTextures(i) = Screen('MakeTexture', window, imageData); % GPU가 일하기 쉽게 imageData를 변환해주는 코드이다. 
     end 
@@ -198,7 +201,7 @@ function saveCsv(trialResults, saveFolder, subjectID, suffix)
     if isempty(trialResults) % 만약 기록된 시행 결과가 하나도 없다면(비어 있다면) 빈 파일을 만들지 않고 함수를 즉시 종료한다. 에러 방지 위함이다. 
         return;
     end
-    resultTable = struct2table(trialResults, 'AsArray', true); % 
+    resultTable = struct2table(trialResults, 'AsArray', true); % 구조체 배열을 표(table)로 변환한다. ('AsArray', true는 1행이어도 표 형태 유지)
     resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
     % CSV 파일 맨 윗줄에 들어갈 각 열의 이름을 한글로 지정했다.
 

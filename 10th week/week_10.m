@@ -59,12 +59,15 @@ try
     imageCount = length(imageFiles);
 
     imageTextures = zeros(1, imageCount);
-    imageSizes    = zeros(imageCount, 2);
     imageNames    = cell(1, imageCount);
     for i = 1:imageCount
-        imageNames{i}    = imageFiles(i).name;
-        imageData        = imread(fullfile(imageFolder, imageFiles(i).name));
-        imageSizes(i, :) = [size(imageData, 1), size(imageData, 2)];
+        imageNames{i} = imageFiles(i).name;
+        imageData     = imread(fullfile(imageFolder, imageFiles(i).name));
+        [origHeight, origWidth, ~] = size(imageData);
+        minSide   = min(origHeight, origWidth);
+        startY    = floor((origHeight - minSide) / 2) + 1;
+        startX    = floor((origWidth  - minSide) / 2) + 1;
+        imageData = imageData(startY : startY + minSide - 1, startX : startX + minSide - 1, :);
         imageTextures(i) = Screen('MakeTexture', window, imageData);
     end
 
@@ -80,10 +83,9 @@ try
     %% [Part 3] 첫 화면: 원형 배치(Visual Search)
     Screen('FillRect', window, gray);
 
-    circleRadius    = min(screenWidth, screenHeight) * 0.28;
-    spacePerImage   = (2 * pi * circleRadius) / imageCount;
-    maxThumbSize    = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
-    targetThumbArea = (maxThumbSize * 0.85)^2;
+    circleRadius  = min(screenWidth, screenHeight) * 0.28;
+    spacePerImage = (2 * pi * circleRadius) / imageCount;
+    thumbSize     = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
 
     angles      = linspace(0, 360, imageCount + 1);
     angles(end) = [];
@@ -91,11 +93,7 @@ try
     imageY     = centerY + circleRadius * sind(angles);
 
     for i = 1:imageCount
-        origHeight = imageSizes(i, 1);
-        origWidth  = imageSizes(i, 2);
-        scaleRatio = min(sqrt(targetThumbArea / (origWidth * origHeight)), ...
-                         min(maxThumbSize / origWidth, maxThumbSize / origHeight));
-        targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], imageX(i), imageY(i));
+        targetBox = CenterRectOnPoint([0, 0, thumbSize, thumbSize], imageX(i), imageY(i));
         Screen('DrawTexture', window, imageTextures(i), [], targetBox);
     end
 
@@ -117,8 +115,8 @@ try
     RestrictKeysForKbCheck([]);
 
     %% [Part 4] 메인 루프: 랜덤 1장씩 제시
-    maxSingleSize    = min(screenWidth, screenHeight) * 0.65;
-    targetSingleArea = (maxSingleSize * 0.85)^2;
+    singleSize = round(min(screenWidth, screenHeight) * 0.60);
+    singleBox  = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY);
 
     for trial = 1:totalTrials
         KbReleaseWait;
@@ -128,14 +126,8 @@ try
         Screen('DrawLines', window, fixationCross, 3, white, [centerX, centerY]);
         fixStartTime = Screen('Flip', window);
 
-        origHeight = imageSizes(currentImageIdx, 1);
-        origWidth  = imageSizes(currentImageIdx, 2);
-        scaleRatio = min(sqrt(targetSingleArea / (origWidth * origHeight)), ...
-                         min(maxSingleSize / origWidth, maxSingleSize / origHeight));
-        targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], centerX, centerY);
-
         Screen('FillRect', window, gray);
-        Screen('DrawTexture', window, imageTextures(currentImageIdx), [], targetBox);
+        Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
         DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, totalTrials), ...
             'center', round(screenHeight * 0.90), white);
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime);

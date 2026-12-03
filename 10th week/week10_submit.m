@@ -13,12 +13,7 @@ subjectID = 'S01';
 rng('shuffle');
 seedInfo = rng;
 
-if ismac
-    Screen('Preference', 'SkipSyncTests', 2);
-    Screen('Preference', 'VisualDebugLevel', 1);
-else
-    Screen('Preference', 'SkipSyncTests', 1);
-end
+Screen('Preference', 'SkipSyncTests', 1);
 
 PsychDefaultSetup(1);
 
@@ -28,11 +23,7 @@ try
     white        = WhiteIndex(screenNumber);
     gray         = white / 2;
 
-    if ismac
-        [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
-    else
-        [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
-    end
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
 
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
     Screen('TextSize', window, 24);

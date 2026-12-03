@@ -1,15 +1,10 @@
 %% =========================================================================
-% [PTB Boilerplate - Cross-OS (macOS / Windows 겸용) 통합 기본 템플릿]
-% ismac 자동 분기로 맥북과 윈도우 PC 모두에서 바로 실행할 수 있는 뼈대 파일입니다.
-% (9주차 표준: KbCheck, ifi 예약 Flip, ESC 세이프 세이브, 디버그 모드 스위치 포함)
-%
-% ※ 참고할 만한 최신 PTB-3 실험 템플릿 (구조/설계 구경용):
-%    - https://github.com/GidonFrischkorn/ExpTemplate-PTB3 (행동 인지실험 표준 템플릿)
-%    - https://github.com/cpp-lln-lab/CPP_PTB              (행동·EEG·fMRI 모듈형 프레임워크)
-%    - https://github.com/JnsLns/ptb_experiment_template   (정신물리학 실험 템플릿)
+% [10주차 과제 - Windows 전용 최소 구현]
+% 1. images/ 폴더의 사진 5장을 첫 화면에 목록으로 제시
+% 2. SPACE 입력 시 랜덤 순서로 1장씩 제시 (+ 응시점, RT, 난수시드 CSV 저장)
 % =========================================================================
 
-%% [Part 1] 기본 환경 초기화 및 OS 자동 감지 설정
+%% [Part 1] 기본 환경 초기화 및 Windows 설정
 clear;
 clc;
 close all;
@@ -21,30 +16,16 @@ sca;
 subjectID   = 'S01'; % 피험자 ID (CSV 파일명 및 데이터 열에 자동 기록)
 isDebugMode = true;  % true: 디버깅(Sync 생략) / false: 본 실험(Sync 검사)
 
-% [난수 시드 초기화 — 필요 시 주석 해제]
-% MATLAB은 재시작할 때마다 같은 난수 순서(시드 0)로 시작합니다.
-% 실행마다 다른 랜덤 순서가 필요할 때 아래 줄의 주석을 해제하세요.
-% rng('shuffle');
+% [난수 시드 초기화] 셔플 후 현재 시드/상태(s)를 저장해야 추후 동일 순서 재현 가능
+% (주의: s = rng('shuffle')는 셔플 '이전' 상태를 반환하므로 두 줄로 나누어 저장)
+rng('shuffle');
+s = rng;
 
-if ismac
-    % [macOS 설정]
-    if isDebugMode
-        Screen('Preference', 'SkipSyncTests', 2);
-    else
-        Screen('Preference', 'SkipSyncTests', 0); % macOS에서 실패 시 1 또는 2로 조정
-    end
-    % [선택 옵션 — 증상이 있을 때만 주석 해제]
-    % Screen('Preference', 'TextRenderer', 0);      % DrawFormattedText 크래시 발생 시만 사용
-    % Screen('Preference', 'TextAntiAliasing', 1);  % 글자 테두리 부드럽게 처리
-    % Screen('Preference', 'VisualDebugLevel', 1);  % 시작 시 PTB 로고/진단 화면 생략
+% [Windows 설정]
+if isDebugMode
+    Screen('Preference', 'SkipSyncTests', 1);
 else
-    % [Windows 설정]
-    if isDebugMode
-        Screen('Preference', 'SkipSyncTests', 1);
-    else
-        Screen('Preference', 'SkipSyncTests', 0);
-    end
-    % Screen('Preference', 'VisualDebugLevel', 1);  % 시작 시 PTB 로고/진단 화면 생략
+    Screen('Preference', 'SkipSyncTests', 0);
 end
 
 % PTB 기본 환경 초기화 (키보드 명칭 통일, 0~255 색상 체계 유지)
@@ -61,13 +42,9 @@ try
     gray         = white / 2;
 
     % ---------------------------------------------------------------------
-    % 1-2. 실험 화면 창 열기 (Mac 디버깅은 창 모드, Windows는 항상 전체 화면)
+    % 1-2. 실험 화면 창 열기 (Windows 전체 화면)
     % ---------------------------------------------------------------------
-    if ismac && isDebugMode
-        [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
-    else
-        [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
-    end
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
 
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA'); % 알파블렌딩
     Screen('TextSize', window, 24); % 기본 폰트 크기 설정
@@ -84,17 +61,40 @@ try
     [centerX, centerY] = RectCenter(windowRect);
     ifi = Screen('GetFlipInterval', window); % 1프레임 갱신 간격(초)
 
-    %% [Part 2] 실험 설정, 키보드 및 결과 기록 변수 정의
-    totalTrials = 10;                    % 전체 시행 횟수
-    restTrials  = floor(totalTrials / 2);% 절반 지점 휴식 기준
+    %% [Part 2] 실험 설정, 사진 사전 로딩, 키보드 및 결과 기록 변수 정의
+    % 실행 파일 기준 경로 사용 (현재 작업 폴더가 달라도 images/data 폴더를 정확히 찾음)
+    baseDir = fileparts(mfilename('fullpath'));
+    if isempty(baseDir)
+        baseDir = pwd;
+    end
 
-    % [패턴 1: 실험 시작 전 조건표(Design Matrix) 사전 생성 예시 — 필요 시 주석 해제]
-    % 루프 안에서 randi로 즉석 생성하면 조건이 쏠릴 수 있으므로, 시작 전에 미리 만들어 섞습니다.
-    % (단일 조건) conds = repmat([100, 200], 1, totalTrials / 2);
-    %             trialConds = conds(randperm(length(conds)));
-    % (복합 조건) [S, C] = ndgrid([100, 200], ["red", "blue"]);
-    %             design = table(repmat(S(:), 5, 1), repmat(C(:), 5, 1), 'VariableNames', {'크기', '색상'});
-    %             design = design(randperm(height(design)), :);
+    % 사진 폴더 스캔 (jpg, jpeg, png 지원)
+    imgDir = fullfile(baseDir, 'images');
+    imgFiles = [dir(fullfile(imgDir, '*.png')); ...
+                dir(fullfile(imgDir, '*.jpg')); ...
+                dir(fullfile(imgDir, '*.jpeg'))];
+    if isempty(imgFiles)
+        error('images 폴더에 사진 파일이 없습니다: %s', imgDir);
+    end
+
+    % 이름순 정렬 후 최대 5장(또는 폴더 내 전체) 사전 로딩
+    [~, sortIdx] = sort({imgFiles.name});
+    imgFiles = imgFiles(sortIdx);
+    numImgs  = length(imgFiles);
+
+    textures = zeros(1, numImgs);
+    imgSizes = zeros(numImgs, 2); % [높이, 너비]
+    imgNames = cell(1, numImgs);
+    for i = 1:numImgs
+        imgNames{i}   = imgFiles(i).name;
+        imgData       = imread(fullfile(imgDir, imgFiles(i).name));
+        imgSizes(i,:) = [size(imgData, 1), size(imgData, 2)];
+        textures(i)   = Screen('MakeTexture', window, imgData);
+    end
+
+    % 랜덤 제시 순서 사전 생성 (중복 없이 1~numImgs 섞기)
+    totalTrials = numImgs;
+    trialOrder  = randperm(numImgs);
 
     % 자주 쓰는 키 이름 미리 정의
     spaceKey = KbName('space');
@@ -104,8 +104,7 @@ try
     fixCoords = [-15, 15, 0, 0; 0, 0, -15, 15];
 
     % [패턴 2: 결과 폴더(data/) 자동 생성 및 struct 기반 기록 준비]
-    % fullfile을 쓰면 Mac('/')과 Windows('\') 경로 구분자를 자동으로 맞춰줍니다.
-    dataDir = fullfile(pwd, 'data');
+    dataDir = fullfile(baseDir, 'data');
     if ~isfolder(dataDir)
         mkdir(dataDir);
     end
@@ -114,9 +113,30 @@ try
     % 실험 시작 전 눌려 있던 키 잔여 입력 방지
     KbReleaseWait;
 
-    %% [Part 3] 시작 안내 화면
+    %% [Part 3] 첫 화면: 사진 목록 전체 제시 및 키 입력 대기
     Screen('FillRect', window, gray);
-    DrawFormattedText(window, 'Press SPACE to start', 'center', 'center', white);
+
+    % 화면 너비 85% 안에 사진들을 가로 1줄로 균등 배치 (원본 비율 유지)
+    gap       = round(screenWidth * 0.02);
+    slotMaxW  = floor((screenWidth * 0.85 - (numImgs - 1) * gap) / numImgs);
+    slotMaxH  = floor(screenHeight * 0.45);
+    totalRowW = numImgs * slotMaxW + (numImgs - 1) * gap;
+    startX    = centerX - totalRowW / 2;
+
+    for i = 1:numImgs
+        h = imgSizes(i, 1);
+        w = imgSizes(i, 2);
+        scale = min(slotMaxW / w, slotMaxH / h);
+        drawW = w * scale;
+        drawH = h * scale;
+
+        slotCenterX = startX + (i - 0.5) * slotMaxW + (i - 1) * gap;
+        dstRect = CenterRectOnPoint([0, 0, drawW, drawH], slotCenterX, centerY);
+        Screen('DrawTexture', window, textures(i), [], dstRect);
+    end
+
+    DrawFormattedText(window, 'Press SPACE to view each image in random order (ESC to exit)', ...
+        'center', round(screenHeight * 0.82), white);
     Screen('Flip', window);
 
     RestrictKeysForKbCheck([spaceKey, escKey]);
@@ -132,23 +152,32 @@ try
     end
     RestrictKeysForKbCheck([]);
 
-    %% [Part 4] 메인 실험 루프 (응시점 -> 자극 제시 & 응답 -> 기록 -> 휴식)
+    %% [Part 4] 메인 실험 루프 (응시점 -> 랜덤 1장 제시 & 키 입력 대기 -> 기록)
+    singleMaxW = screenWidth * 0.65;
+    singleMaxH = screenHeight * 0.65;
+
     for trial = 1:totalTrials
         KbReleaseWait; % 이전 시행 키 잔여(Carryover) 방지
+        imgIdx = trialOrder(trial);
 
         % 1. 응시점 제시 (0.5초)
         Screen('FillRect', window, gray);
         Screen('DrawLines', window, fixCoords, 3, white, [centerX, centerY]);
         t = Screen('Flip', window);
 
-        % 2. 자극 그리기 및 예약 Flip (응시점 0.5초 후 출력, 실제 출력 시각 기록)
-        % TODO: 과제에 맞는 자극(도형/텍스트 등)을 여기에 작성하세요.
+        % 2. 랜덤 순서 사진 1장 중앙 제시 및 예약 Flip
+        h = imgSizes(imgIdx, 1);
+        w = imgSizes(imgIdx, 2);
+        scale = min(singleMaxW / w, singleMaxH / h);
+        dstRect = CenterRectOnPoint([0, 0, w * scale, h * scale], centerX, centerY);
+
         Screen('FillRect', window, gray);
-        DrawFormattedText(window, sprintf('Trial %d / %d\n\nPress SPACE to respond (ESC to exit)', trial, totalTrials), ...
-            'center', 'center', white);
+        Screen('DrawTexture', window, textures(imgIdx), [], dstRect);
+        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, totalTrials), ...
+            'center', round(screenHeight * 0.88), white);
         stimOnset = Screen('Flip', window, t + 0.5 - 0.5 * ifi);
 
-        % 3. 응답 대기 루프 (RT 측정 루프 안에는 WaitSecs 금지)
+        % 3. 키 입력 대기 루프 (RT 측정 루프 안에는 WaitSecs 금지)
         RestrictKeysForKbCheck([spaceKey, escKey]);
         while true
             [~, secs, keyCode] = KbCheck;
@@ -164,33 +193,12 @@ try
         RestrictKeysForKbCheck([]);
 
         % 4. 시행 결과 1행 기록 (struct 필드명 = CSV 열 이름)
-        % 정답여부는 문자열('correct'/'wrong')보다 숫자 1(정답)/0(오답)으로 기록해야
-        % 추후 평균(mean)으로 정답률을 바로 계산하고 SPSS/R/Python 분석에 쓰기 좋습니다.
-        isCorrect = 1; % TODO: 실제 과제 판정 조건에 따라 1(정답) 또는 0(오답) 대입
         logData(trial).피험자ID   = string(subjectID);
+        logData(trial).난수시드   = s.Seed;
         logData(trial).시행번호   = trial;
+        logData(trial).사진번호   = imgIdx;
+        logData(trial).사진파일명 = string(imgNames{imgIdx});
         logData(trial).반응시간_초 = rt;
-        logData(trial).정답여부   = isCorrect;
-
-        % 5. 절반 지점 휴식 화면
-        if trial == restTrials && trial < totalTrials
-            Screen('FillRect', window, gray);
-            DrawFormattedText(window, 'Break Time! Press SPACE to continue', 'center', 'center', white);
-            Screen('Flip', window);
-
-            RestrictKeysForKbCheck([spaceKey, escKey]);
-            while true
-                [~, ~, keyCode] = KbCheck;
-                if keyCode(escKey)
-                    error('사용자에 의해 중단되었습니다.');
-                end
-                if keyCode(spaceKey)
-                    KbReleaseWait;
-                    break;
-                end
-            end
-            RestrictKeysForKbCheck([]);
-        end
     end
 
     %% [Part 5] 종료 안내 화면 (예약 Flip으로 2.0초 유지)

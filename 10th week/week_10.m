@@ -80,9 +80,10 @@ try
     %% [Part 3] 첫 화면: 원형 배치(Visual Search)
     Screen('FillRect', window, gray);
 
-    circleRadius  = min(screenWidth, screenHeight) * 0.28;
-    spacePerImage = (2 * pi * circleRadius) / imageCount;
-    maxThumbSize  = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
+    circleRadius    = min(screenWidth, screenHeight) * 0.28;
+    spacePerImage   = (2 * pi * circleRadius) / imageCount;
+    maxThumbSize    = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
+    targetThumbArea = (maxThumbSize * 0.85)^2;
 
     angles      = linspace(0, 360, imageCount + 1);
     angles(end) = [];
@@ -92,7 +93,8 @@ try
     for i = 1:imageCount
         origHeight = imageSizes(i, 1);
         origWidth  = imageSizes(i, 2);
-        scaleRatio = min(maxThumbSize / origWidth, maxThumbSize / origHeight);
+        scaleRatio = min(sqrt(targetThumbArea / (origWidth * origHeight)), ...
+                         min(maxThumbSize / origWidth, maxThumbSize / origHeight));
         targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], imageX(i), imageY(i));
         Screen('DrawTexture', window, imageTextures(i), [], targetBox);
     end
@@ -115,8 +117,8 @@ try
     RestrictKeysForKbCheck([]);
 
     %% [Part 4] 메인 루프: 랜덤 1장씩 제시
-    maxSingleWidth  = screenWidth * 0.65;
-    maxSingleHeight = screenHeight * 0.65;
+    maxSingleSize    = min(screenWidth, screenHeight) * 0.65;
+    targetSingleArea = (maxSingleSize * 0.85)^2;
 
     for trial = 1:totalTrials
         KbReleaseWait;
@@ -128,7 +130,8 @@ try
 
         origHeight = imageSizes(currentImageIdx, 1);
         origWidth  = imageSizes(currentImageIdx, 2);
-        scaleRatio = min(maxSingleWidth / origWidth, maxSingleHeight / origHeight);
+        scaleRatio = min(sqrt(targetSingleArea / (origWidth * origHeight)), ...
+                         min(maxSingleSize / origWidth, maxSingleSize / origHeight));
         targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], centerX, centerY);
 
         Screen('FillRect', window, gray);

@@ -89,9 +89,10 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     %% [Part 3] 첫 화면: Visual Search 원형 배치 & 키 입력 대기
     Screen('FillRect', window, gray); % [역할] 백버퍼 전체를 회색으로 칠해 이전 잔상 지우기 | [왜] 깨끗한 도화지 준비 | [대안] Flip 시 자동 지우기 | [선택] 명시적 초기화가 가독성 좋음
 
-    circleRadius  = min(screenWidth, screenHeight) * 0.28; % [역할] 원 반지름 = 짧은 변의 28% | [왜] 16:9 화면에서도 위아래가 안 잘리고 6시 방향 사진과 하단 문구가 안 겹침 | [대안] 고정 픽셀(300) | [선택] 해상도 무관 비율 배치
-    spacePerImage = (2 * pi * circleRadius) / imageCount;  % [역할] 원 둘레를 사진 수로 나눈 1장당 할당 간격 | [왜] 사진이 많아질수록 1장당 공간을 줄여 겹침 방지 | [대안] 2*r*sin(pi/N) 현의 길이 | [선택] 둘레 나누기가 직관적이고 설명이 쉬움
-    maxThumbSize  = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65)); % [역할] 썸네일 최대 한 변 길이 | [왜] 많을 땐 간격의 65%로 겹침 방지, 적을 땐 화면 18% 상한으로 과대 확대 방지 | [대안] 고정 200px | [선택] 사진 개수 변화에 완벽 대응
+    circleRadius    = min(screenWidth, screenHeight) * 0.28; % [역할] 원 반지름 = 짧은 변의 28% | [왜] 16:9 화면에서도 위아래가 안 잘리고 6시 방향 사진과 하단 문구가 안 겹침 | [대안] 고정 픽셀(300) | [선택] 해상도 무관 비율 배치
+    spacePerImage   = (2 * pi * circleRadius) / imageCount;  % [역할] 원 둘레를 사진 수로 나눈 1장당 할당 간격 | [왜] 사진이 많아질수록 1장당 공간을 줄여 겹침 방지 | [대안] 2*r*sin(pi/N) 현의 길이 | [선택] 둘레 나누기가 직관적이고 설명이 쉬움
+    maxThumbSize    = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65)); % [역할] 썸네일 최대 한 변 길이 | [왜] 많을 땐 간격의 65%로 겹침 방지, 적을 땐 화면 18% 상한으로 과대 확대 방지 | [대안] 고정 200px | [선택] 사진 개수 변화에 완벽 대응
+    targetThumbArea = (maxThumbSize * 0.85)^2; % [역할] 모든 사진이 공유할 목표 넓이(면적) | [왜] 가로형/세로형 사진의 체감 크기를 동일하게 통제하기 위함 | [대안] 정사각형 강제 고정 | [선택] 강제 고정은 사진이 찌그러지므로 면적 통일이 실험에 적합
 
     % [4주차 패턴 + PTB 표준] linspace로 0~360도를 N등분하고, 겹치는 끝점(360도 == 0도) 제거 후 cosd/sind로 한 번에 좌표 계산
     angles      = linspace(0, 360, imageCount + 1); % [역할] 0~360도를 N+1개 각도로 균등 분할 | [왜] 4주차 도(degree) 단위 패턴 그대로 재사용 | [대안] for문 안 (i-1)*360/N | [선택] 한 줄로 각도 배열 생성
@@ -100,9 +101,12 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     imageY     = centerY + circleRadius * sind(angles); % [역할] 모든 사진의 Y좌표 한 번에 계산 | [왜] 상동 | [대안] 상동 | [선택] 상동
 
     for i = 1:imageCount % [역할] 모든 사진을 백버퍼 원형 위치에 그리기 (루프 밖에서 한 번에 Flip)
-        origHeight = imageSizes(i, 1); % [역할] i번 사진 원본 높이 | [왜] 비율 유지 스케일링 계산 | [대안] 고정 정사각형 | [선택] 찌그러짐 방지
+        origHeight = imageSizes(i, 1); % [역할] i번 사진 원본 높이 | [왜] 면적·비율 계산에 사용 | [대안] 고정 정사각형 | [선택] 찌그러짐 방지
         origWidth  = imageSizes(i, 2); % [역할] i번 사진 원본 너비 | [왜] 상동 | [대안] 상동 | [선택] 상동
-        scaleRatio = min(maxThumbSize / origWidth, maxThumbSize / origHeight); % [역할] 가로·세로 축소 비율 중 작은 값 선택 | [왜] 큰 쪽을 쓰면 한 변이 maxThumbSize를 넘어가 겹침 | [대안] 가로/세로 따로 비율 적용 | [선택] 비율 유지 + 액자 초과 방지
+        % [역할] 원본 비율을 유지하면서 모든 사진의 면적(targetThumbArea)이 같아지도록 배율 계산 (+ maxThumbSize 초과 방지 상한)
+        % [왜] 길이를 scaleRatio배 하면 넓이는 scaleRatio^2배가 되므로 sqrt(목표면적 / 현재면적)을 사용
+        scaleRatio = min(sqrt(targetThumbArea / (origWidth * origHeight)), ...
+                         min(maxThumbSize / origWidth, maxThumbSize / origHeight));
         targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], imageX(i), imageY(i)); % [역할] 계산된 크기의 사각형을 (imageX(i), imageY(i)) 중심에 배치 | [왜] 좌상단 기준보다 중심 기준 배치가 원형 정렬에 정확 | [대안] OffsetRect 직접 계산 | [선택] PTB 내장 함수가 간결
         Screen('DrawTexture', window, imageTextures(i), [], targetBox); % [역할] 백버퍼에 텍스처 그리기 | [왜] 모든 사진을 다 그린 뒤 한 번에 Flip하기 위함 | [대안] DrawTextures 일괄 호출 | [선택] for 루프가 각 사진별 크기 계산과 함께 읽히기 쉬움
     end
@@ -124,8 +128,8 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     RestrictKeysForKbCheck([]); % [역할] 키 제한 해제 | [왜] 다음 단계나 종료 시 모든 키 정상 복구 | [대안] 프로그램 끝에만 해제 | [선택] 사용 직후 바로 풀어주는 게 안전
 
     %% [Part 4] 메인 실험 루프: 랜덤 순서로 1장씩 제시 & 반응시간 기록
-    maxSingleWidth  = screenWidth * 0.65;  % [역할] 단독 제시 시 최대 가로(화면 65%) | [왜] 너무 꽉 차면 하단 문구와 겹침 | [대안] 100% 전체화면 | [선택] 여백과 문구 공간 확보
-    maxSingleHeight = screenHeight * 0.65; % [역할] 단독 제시 시 최대 세로(화면 65%) | [왜] 상동 | [대안] 상동 | [선택] 상동
+    maxSingleSize    = min(screenWidth, screenHeight) * 0.65; % [역할] 단독 제시 시 최대 한 변 길이(화면 짧은 변의 65%) | [왜] 너무 크면 하단 문구와 겹침 | [대안] 100% 전체화면 | [선택] 여백과 문구 공간 확보
+    targetSingleArea = (maxSingleSize * 0.85)^2;              % [역할] 단독 제시에서도 5장 모두 동일한 체감 면적으로 통일
 
     for trial = 1:totalTrials
         KbReleaseWait;                       % [역할] 시행 시작 전 키 잔여 입력 방지 | [왜] 이전 시행 키가 남아있으면 RT가 0초대로 기록됨 | [대안] 생략 | [선택] 데이터 오염 방지
@@ -137,7 +141,8 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
 
         origHeight = imageSizes(currentImageIdx, 1);
         origWidth  = imageSizes(currentImageIdx, 2);
-        scaleRatio = min(maxSingleWidth / origWidth, maxSingleHeight / origHeight); % [역할] 해상도 무관 원본 비율 유지 스케일 | [왜] 어떤 크기의 사진도 65% 박스 안에 맞춤 | [대안] 고정 크기 강제 | [선택] 해상도 독립성 확보
+        scaleRatio = min(sqrt(targetSingleArea / (origWidth * origHeight)), ...
+                         min(maxSingleSize / origWidth, maxSingleSize / origHeight)); % [역할] 비율 유지 + 동일 면적 스케일링 | [왜] 사진마다 크기가 들쭉날쭉해 보이는 것 방지 | [대안] 고정 크기 강제 | [선택] 찌그러짐 없이 체감 크기 통일
         targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], centerX, centerY);
 
         Screen('FillRect', window, gray);

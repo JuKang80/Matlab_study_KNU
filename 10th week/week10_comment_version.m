@@ -69,13 +69,12 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
         imageNames{i} = imageFiles(i).name; % [역할] CSV 기록용 파일명 저장
         imageData     = imread(fullfile(imageFolder, imageFiles(i).name)); % [왜] 디스크 읽기는 느리므로 루프 밖에서 미리 수행 | [대안] 매 시행마다 imread | [선택] 프레임 드랍 방지
         [origHeight, origWidth, ~] = size(imageData);
-        % [역할] 가로·세로 중 짧은 변(minSide)을 기준으로 정중앙 정사각형 크롭(Center Crop)
-        % [왜] 모든 사진을 1:1 정사각형으로 맞춰야 원형 목록과 단독 제시 모두 찌그러짐 없이 100% 동일한 크기로 나옴
-        minSide   = min(origHeight, origWidth);
-        startY    = floor((origHeight - minSide) / 2) + 1;
-        startX    = floor((origWidth  - minSide) / 2) + 1;
-        imageData = imageData(startY : startY + minSide - 1, startX : startX + minSide - 1, :);
-        imageTextures(i) = Screen('MakeTexture', window, imageData); % [왜] 크롭된 정사각형 이미지를 GPU 텍스처로 변환
+        % [역할] 원본 정중앙(origWidth/2, origHeight/2)에 짧은 변(minSide) 크기의 정사각형 자를 틀(cropBox) 계산
+        % [왜] 행렬 슬라이싱(+1/-1) 대신 이미 쓰는 CenterRectOnPoint를 재사용하면 코드가 짧고 설명이 직관적임
+        % [대안] imageData(startY:..., startX:..., :) 직접 슬라이싱 또는 imcrop(툴박스 필요)
+        minSide      = min(origHeight, origWidth);
+        cropBox(i,:) = CenterRectOnPoint([0, 0, minSide, minSide], origWidth / 2, origHeight / 2);
+        imageTextures(i) = Screen('MakeTexture', window, imageData); % [왜] 원본 전체를 GPU 텍스처로 올리고 그릴 때 cropBox만 잘라 씀
     end
 
     randomOrder   = randperm(imageCount); % [역할] 1~imageCount를 중복 없이 무작위 섞기 | [왜] 순서 효과 통제 및 모든 사진 1회씩 보장 | [대안] 루프 안 randi | [선택] randi는 같은 사진이 중복 출현할 수 있음
@@ -101,7 +100,7 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
 
     for i = 1:imageCount % [역할] 모든 사진을 동일한 thumbSize x thumbSize 크기로 원형 위치에 그리기
         targetBox = CenterRectOnPoint([0, 0, thumbSize, thumbSize], imageX(i), imageY(i)); % [역할] 정사각형 박스를 (imageX(i), imageY(i)) 중심에 배치
-        Screen('DrawTexture', window, imageTextures(i), [], targetBox); % [역할] 백버퍼에 텍스처 그리기
+        Screen('DrawTexture', window, imageTextures(i), cropBox(i, :), targetBox); % [역할] 4번째 인자(cropBox)로 정중앙 정사각형만 잘라 targetBox에 그림
     end
 
     DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', 'center', round(screenHeight * 0.93), white); % [역할] 하단 안내 문구 그리기 | [왜] 원형 사진과 안 겹치게 하단 배치
@@ -122,7 +121,7 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
         fixStartTime = Screen('Flip', window); % [역할] 응시점 출력 시각 기록 | [왜] 정확히 0.5초 뒤 사진을 띄우기 위한 기준 시각 | [대안] GetSecs | [선택] Flip 반환값이 실제 화면 출력 시각으로 가장 정확
 
         Screen('FillRect', window, gray);
-        Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
+        Screen('DrawTexture', window, imageTextures(currentImageIdx), cropBox(currentImageIdx, :), singleBox); % [역할] 정중앙 정사각형(cropBox)만 잘라 singleBox에 그림
         DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), ...
             'center', round(screenHeight * 0.90), white);
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime); % [역할] 0.5초 후 사진 출력 예약 Flip | [왜] -0.5*frameTime으로 다음 수직동기화 타이밍에 정확히 맞춤 | [대안] WaitSecs(0.5) 후 Flip | [선택] 프레임 밀림 최소화 표준 기법

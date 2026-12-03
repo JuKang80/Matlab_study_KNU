@@ -65,10 +65,8 @@ try
         imageNames{i} = imageFiles(i).name;
         imageData     = imread(fullfile(imageFolder, imageFiles(i).name));
         [origHeight, origWidth, ~] = size(imageData);
-        minSide   = min(origHeight, origWidth);
-        startY    = floor((origHeight - minSide) / 2) + 1;
-        startX    = floor((origWidth  - minSide) / 2) + 1;
-        imageData = imageData(startY : startY + minSide - 1, startX : startX + minSide - 1, :);
+        minSide      = min(origHeight, origWidth);
+        cropBox(i,:) = CenterRectOnPoint([0, 0, minSide, minSide], origWidth / 2, origHeight / 2);
         imageTextures(i) = Screen('MakeTexture', window, imageData);
     end
 
@@ -94,7 +92,7 @@ try
 
     for i = 1:imageCount
         targetBox = CenterRectOnPoint([0, 0, thumbSize, thumbSize], imageX(i), imageY(i));
-        Screen('DrawTexture', window, imageTextures(i), [], targetBox);
+        Screen('DrawTexture', window, imageTextures(i), cropBox(i, :), targetBox);
     end
 
     DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', 'center', round(screenHeight * 0.93), white);
@@ -115,7 +113,7 @@ try
         fixStartTime = Screen('Flip', window);
 
         Screen('FillRect', window, gray);
-        Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
+        Screen('DrawTexture', window, imageTextures(currentImageIdx), cropBox(currentImageIdx, :), singleBox);
         DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), 'center', round(screenHeight * 0.90), white);
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime);
 

@@ -57,11 +57,10 @@ try
         imageNames{i} = imageFiles(i).name; % csv 기록용 파일명 저장 
         imageData     = imread(fullfile(imageFolder, imageFiles(i).name)); % i번째 순서에서 i번째 파일 이름을 이미지 행렬로 읽음
         [origHeight, origWidth, ~] = size(imageData); % imageData의 세로 길이(높이)와 가로 길이(너비)를 구해서 각각 변수에 저장하는 코드. 마지막 RGB값은 필요없음
-        minSide   = min(origHeight, origWidth); % 가로·세로 중 짧은 변을 기준으로 삼는다.
-        startY    = floor((origHeight - minSide) / 2) + 1; % 정중앙 크롭 시작 Y좌표
-        startX    = floor((origWidth  - minSide) / 2) + 1; % 정중앙 크롭 시작 X좌표
-        imageData = imageData(startY : startY + minSide - 1, startX : startX + minSide - 1, :);
-        imageTextures(i) = Screen('MakeTexture', window, imageData); % GPU가 일하기 쉽게 imageData를 변환해주는 코드이다. 
+        minSide      = min(origHeight, origWidth); % 가로·세로 중 짧은 변을 기준으로 정사각형 크기를 정한다.
+        cropBox(i,:) = CenterRectOnPoint([0, 0, minSide, minSide], origWidth / 2, origHeight / 2);
+        % 원본 사진 정중앙(origWidth/2, origHeight/2)에 minSide x minSide 정사각형 틀을 올려 자를 영역(cropBox)을 저장한다.
+        imageTextures(i) = Screen('MakeTexture', window, imageData); % GPU가 일하기 쉽게 imageData를 변환해주는 코드이다.
     end 
 
     randomOrder   = randperm(imageCount); % 랜덤하게 하는데 randperm으로 중복없이. 
@@ -97,10 +96,8 @@ try
         % 가로, 세로 크기가 thumbSize인 정사각형 틀([0, 0, thumbSize, thumbSize])을 만들어서, 
         % 그 정중앙이 (imageX(i), imageY(i)) 위치에 딱 오도록 사각형 좌표([왼쪽, 위, 오른쪽, 아래])를 계산해 targetBox에 담는다. 
 
-        Screen('DrawTexture', window, imageTextures(i), [], targetBox);
-        % 미리 만들어 둔 i번째 이미지(imageTextures(i))를 방금 계산한 targetBox 위치와 크기에 맞춰 그린다. 
-        % (중간의 []는 원본 이미지 전체를 자르지 않고 다 쓰겠다는 뜻이다.)
-        % [] (sourceRect): 원본 이미지에서 잘라낼 영역을 지정한다. 빈 대괄호([])를 넣으면 원본 이미지 전체를 사용하겠다는 의미이다.
+        Screen('DrawTexture', window, imageTextures(i), cropBox(i, :), targetBox);
+        % 미리 만들어 둔 i번째 이미지(imageTextures(i))에서 정중앙 정사각형 영역(cropBox)만 잘라, targetBox 위치·크기에 맞춰 그린다.
     end
 
     DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', 'center', round(screenHeight * 0.93), white);
@@ -130,8 +127,8 @@ try
 
         Screen('FillRect', window, gray);
         % 다시 회색으로 채운다. 
-        Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
-        % 무작위 순서로 뽑힌 이번 차례의 이미지를 화면 정중앙(singleBox 위치, 크기)에 그린다. []처리한 것은 원본에서 얼마나 자를지이다. 안잘랐다. 
+        Screen('DrawTexture', window, imageTextures(currentImageIdx), cropBox(currentImageIdx, :), singleBox);
+        % 무작위 순서로 뽑힌 이미지에서 정중앙 정사각형 영역(cropBox)만 잘라, 화면 정중앙(singleBox 위치, 크기)에 그린다.
         DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), 'center', round(screenHeight * 0.90), white);
         % 화면 하단(세로 90% 위치) 가운데에 현재 진행 상황(예: 1 / 20)과 안내 문구를 흰색으로 적는다.
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime);

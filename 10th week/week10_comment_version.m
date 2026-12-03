@@ -9,12 +9,17 @@ clc;       % [역할] 명령 창 화면 지우기 | [왜] 이전 에러/로그�
 close all; % [역할] 열린 MATLAB figure 창 모두 닫기 | [왜] 백그라운드 그래프 창이 메모리를 점유하는 것 방지 | [대안] close(특정 창) | [선택] 일괄 정리
 sca;       % [역할] Screen('CloseAll')의 축약어, 열린 PTB 창 전부 닫기 | [왜] 이전 실행이 에러로 멈춰 화면이 남아있을 때 복구 | [대안] Screen('CloseAll') | [선택] 짧고 표준 관용구
 
-subjectID = 'S01'; % [역할] 피험자 식별자 문자열 | [왜] 결과 CSV 파일명이 덮어씌워지지 않게 구분 | [대안] input/inputdlg로 매번 입력받기 | [선택] 최소 구현에선 하드코딩이 빠르고 창 가림 실수 없음
+subjectID   = 'S01'; % [역할] 피험자 식별자 문자열 | [왜] 결과 CSV 파일명이 덮어씌워지지 않게 구분 | [대안] input/inputdlg로 매번 입력받기 | [선택] 최소 구현에선 하드코딩이 빠르고 창 가림 실수 없음
+isDebugMode = true;  % [역할] 연습/실전 모드 스위치 | [왜] 한 줄만 true/false로 바꿔 연습(Sync 완화)과 본 실험(엄격 검사)을 전환 | [대안] 아래 SkipSyncTests 숫자를 매번 직접 고치기 | [선택] 실수 방지용 스위치
 
 rng('shuffle'); % [역할] 현재 시각으로 난수 시드 섞기 | [왜] MATLAB은 재시작마다 시드 0으로 고정돼 같은 순서만 나옴 | [대안] rng(고정숫자) | [선택] 피험자마다 다른 랜덤 순서 보장
 seedInfo = rng; % [역할] 방금 섞인 현재 시드/상태 구조체 저장 | [왜] 추후 CSV의 seedInfo.Seed로 rng(시드)를 호출해 동일 순서 재현 | [대안] s = rng('shuffle') | [선택] rng('shuffle') 반환값은 셔플 '이전' 상태이므로 반드시 두 줄로 분리
 
-Screen('Preference', 'SkipSyncTests', 1); % [역할] Sync 검사 경고 완화 | [왜] 일반 모니터/듀얼 화면에서 Sync 실패로 창이 안 열리는 것 방지 | [대안] 0(엄격 검사) / 2(완전 생략) | [선택] 실습/테스트 환경에서 창이 안정적으로 열리게 1 사용
+if isDebugMode
+    Screen('Preference', 'SkipSyncTests', 1); % [역할] 연습 모드: Sync 경고 완화 | [왜] 일반 모니터/듀얼 화면에서 Sync 실패로 창이 안 열리는 것 방지 | [대안] 2(완전 생략) | [선택] Windows는 1로도 창이 잘 열리며 기본 타이밍 로그 유지
+else
+    Screen('Preference', 'SkipSyncTests', 0); % [역할] 실전 모드: 정밀 주사율 Sync 검사 | [왜] 본 실험에서는 프레임 드랍 없는 정확한 타이밍 검증 필요 | [대안] 1 | [선택] 본 실험 타이밍 신뢰도 확보
+end
 
 PsychDefaultSetup(1); % [역할] 키 이름 OS 통일(UnifyKeyNames) + 0~255 색상 체계 유지 | [왜] Mac/Windows 키 이름 차이 해결 | [대안] PsychDefaultSetup(2) 또는 KbName('UnifyKeyNames') 단독 호출 | [선택] (2)는 색상이 0~1 소수로 바뀌어 헷갈리므로 익숙한 0~255를 쓰는 (1) 선택
 
@@ -37,9 +42,15 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     frameTime = Screen('GetFlipInterval', window); % [역할] 1프레임 갱신 시간(예: 60Hz -> 0.0167초) | [왜] 예약 Flip 시 반 프레임 앞당겨 프레임 밀림 방지 | [대안] 고정 WaitSecs | [선택] 화면 갱신 주기에 딱 맞춘 정밀 타이밍
 
     %% [Part 2] 경로 설정 -> 사진 사전 로딩 -> 실험/기록 변수 준비
-    imageFolder = fullfile(pwd, 'images'); % [역할] 현재 폴더 안의 images 폴더 경로 | [왜] fullfile은 Mac('/')과 Windows('\') 구분자를 자동 처리 | [대안] 'images/' 직접 입력 | [선택] OS 호환성 유지
-    saveFolder  = fullfile(pwd, 'data');   % [역할] 결과 CSV 저장 폴더 경로 | [왜] 코드와 결과 파일 분리 | [대안] 현재 폴더에 바로 저장 | [선택] 폴더 정리 및 관리 용이
-    if ~isfolder(saveFolder)               % [역할] data 폴더가 없으면 자동 생성 | [왜] 없는 폴더에 writetable 시 에러 발생 | [대안] 수동으로 폴더 만들기 | [선택] 실행 편의성
+    % [쉬운 이해] 지금 MATLAB 현재 폴더(pwd)가 어디든, 이 .m 파일이 들어있는 진짜 폴더(10th week)를 찾아
+    %             그 안의 images/data 폴더를 정확히 여는 안전장치 (F9 부분 실행 시엔 빈칸이라 pwd로 보완)
+    scriptFolder = fileparts(mfilename('fullpath')); % [역할] 실행 중인 .m 파일의 폴더 경로 추출 | [왜] 작업 폴더가 달라도 images 폴더를 못 찾는 에러 방지 | [대안] pwd만 쓰기 | [선택] 어느 폴더에서 실행해도 안전
+    if isempty(scriptFolder)                         % [역할] 블록 실행(F9) 시 빈 문자열 방어 | [왜] F9 실행 시엔 mfilename이 빈 값을 반환함 | [대안] 생략 | [선택] F5(전체)와 F9(부분) 모두 지원
+        scriptFolder = pwd;
+    end
+    imageFolder = fullfile(scriptFolder, 'images'); % [역할] OS에 맞는 구분자('\' or '/')로 images 경로 조합 | [왜] 문자열 직접 연결은 Mac/Windows에서 깨질 수 있음 | [대안] 'images' | [선택] 경로 독립성
+    saveFolder  = fullfile(scriptFolder, 'data');   % [역할] 결과 CSV 저장 폴더 경로 | [왜] 코드와 결과 파일 분리 | [대안] 현재 폴더에 바로 저장 | [선택] 폴더 정리 용이
+    if ~isfolder(saveFolder)                        % [역할] data 폴더가 없으면 자동 생성 | [왜] 없는 폴더에 writetable 시 에러 발생 | [대안] 수동으로 폴더 만들기 | [선택] 실행 편의성
         mkdir(saveFolder);
     end
 
@@ -78,19 +89,21 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     %% [Part 3] 첫 화면: Visual Search 원형 배치 & 키 입력 대기
     Screen('FillRect', window, gray); % [역할] 백버퍼 전체를 회색으로 칠해 이전 잔상 지우기 | [왜] 깨끗한 도화지 준비 | [대안] Flip 시 자동 지우기 | [선택] 명시적 초기화가 가독성 좋음
 
-    circleRadius  = min(screenWidth, screenHeight) * 0.28; % [역할] 원 반지름 = 짧은 변의 28% | [왜] 16:9 등 가로가 긴 화면에서도 위아래가 안 잘리고 6시 방향 사진과 하단 안내 문구가 안 겹침 | [대안] 고정 픽셀(300) | [선택] 해상도 무관 비율 배치
-    spacePerImage = (2 * pi * circleRadius) / imageCount;  % [역할] 원 둘레를 사진 수로 나눈 1장당 할당 간격 | [왜] 사진이 많아질수록 1장당 공간을 줄여 겹침 방지 | [대안] 2*r*sin(pi/N) 현의 길이 | [선택] 둘레 나누기가 직관적이고 구술 설명이 쉬움
+    circleRadius  = min(screenWidth, screenHeight) * 0.28; % [역할] 원 반지름 = 짧은 변의 28% | [왜] 16:9 화면에서도 위아래가 안 잘리고 6시 방향 사진과 하단 문구가 안 겹침 | [대안] 고정 픽셀(300) | [선택] 해상도 무관 비율 배치
+    spacePerImage = (2 * pi * circleRadius) / imageCount;  % [역할] 원 둘레를 사진 수로 나눈 1장당 할당 간격 | [왜] 사진이 많아질수록 1장당 공간을 줄여 겹침 방지 | [대안] 2*r*sin(pi/N) 현의 길이 | [선택] 둘레 나누기가 직관적이고 설명이 쉬움
     maxThumbSize  = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65)); % [역할] 썸네일 최대 한 변 길이 | [왜] 많을 땐 간격의 65%로 겹침 방지, 적을 땐 화면 18% 상한으로 과대 확대 방지 | [대안] 고정 200px | [선택] 사진 개수 변화에 완벽 대응
 
-    for i = 1:imageCount % [역할] 모든 사진을 백버퍼 원형 위치에 그리기 (루프 밖에서 한 번에 Flip)
-        angleRad = (i - 1) * (2 * pi / imageCount) - pi / 2; % [역할] 12시(-pi/2)부터 시계방향 균등 각도 | [왜] 0도(3시) 대신 12시부터 시작하면 시각적으로 자연스러움 | [대안] 0도 시작 | [선택] 직관적 시계방향 배치
-        imageX   = centerX + circleRadius * cos(angleRad);   % [역할] 극좌표(반지름, 각도) -> X좌표 변환 | [왜] 원형 배치 수학 공식 | [대안] 좌표 수동 하드코딩 | [선택] 개수 무관 자동 계산
-        imageY   = centerY + circleRadius * sin(angleRad);   % [역할] 극좌표 -> Y좌표 변환 | [왜] 상동 | [대안] 상동 | [선택] 상동
+    % [4주차 패턴 + PTB 표준] linspace로 -90도(12시)~270도를 N등분하고, 겹치는 끝점(270도 == -90도) 제거 후 cosd/sind로 한 번에 좌표 계산
+    angles     = linspace(-90, 270, imageCount + 1); % [역할] 12시(-90도)부터 시계방향으로 N+1개 각도 생성 | [왜] 0~360 대신 -90~270을 쓰면 12시부터 시계방향 배치 | [대안] for문 안 (i-1)*360/N | [선택] 4주차에 쓴 linspace 재사용
+    angles(end) = [];                                % [역할] 마지막 끝점(270도) 제거 | [왜] -90도와 270도는 같은 위치라 안 빼면 첫 사진과 마지막 사진이 겹침 | [대안] 1:end-1 인덱싱 | [선택] PTB 커뮤니티 가장 표준적인 관용구
+    imageX     = centerX + circleRadius * cosd(angles); % [역할] 모든 사진의 X좌표 한 번에 계산 | [왜] 도(degree) 단위 cosd로 라디안 변환 없이 직관적 | [대안] cos(deg2rad(angles)) | [선택] 4주차 cosd/sind 패턴과 통일
+    imageY     = centerY + circleRadius * sind(angles); % [역할] 모든 사진의 Y좌표 한 번에 계산 | [왜] 상동 | [대안] 상동 | [선택] 상동
 
+    for i = 1:imageCount % [역할] 모든 사진을 백버퍼 원형 위치에 그리기 (루프 밖에서 한 번에 Flip)
         origHeight = imageSizes(i, 1); % [역할] i번 사진 원본 높이 | [왜] 비율 유지 스케일링 계산 | [대안] 고정 정사각형 | [선택] 찌그러짐 방지
         origWidth  = imageSizes(i, 2); % [역할] i번 사진 원본 너비 | [왜] 상동 | [대안] 상동 | [선택] 상동
         scaleRatio = min(maxThumbSize / origWidth, maxThumbSize / origHeight); % [역할] 가로·세로 축소 비율 중 작은 값 선택 | [왜] 큰 쪽을 쓰면 한 변이 maxThumbSize를 넘어가 겹침 | [대안] 가로/세로 따로 비율 적용 | [선택] 비율 유지 + 액자 초과 방지
-        targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], imageX, imageY); % [역할] 계산된 크기의 사각형을 (imageX, imageY) 중심에 배치 | [왜] 좌상단 기준보다 중심 기준 배치가 원형 정렬에 정확 | [대안] OffsetRect 직접 계산 | [선택] PTB 내장 함수가 간결
+        targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], imageX(i), imageY(i)); % [역할] 계산된 크기의 사각형을 (imageX(i), imageY(i)) 중심에 배치 | [왜] 좌상단 기준보다 중심 기준 배치가 원형 정렬에 정확 | [대안] OffsetRect 직접 계산 | [선택] PTB 내장 함수가 간결
         Screen('DrawTexture', window, imageTextures(i), [], targetBox); % [역할] 백버퍼에 텍스처 그리기 | [왜] 모든 사진을 다 그린 뒤 한 번에 Flip하기 위함 | [대안] DrawTextures 일괄 호출 | [선택] for 루프가 각 사진별 크기 계산과 함께 읽히기 쉬움
     end
 
@@ -181,5 +194,15 @@ catch errInfo
     fclose('all');
     sca;
     ShowCursor;
+
+    % [쉬운 이해] 중간에 ESC를 누르면 위쪽 정상 저장 코드를 못 거치고 여기로 바로 점프하므로,
+    %             그때까지 모은 데이터(trialResults)가 날아가지 않게 '_aborted.csv'로 한 번 더 건져냅니다.
+    if exist('trialResults', 'var') && ~isempty(trialResults) % [역할] 중간 중단 시 부분 데이터 안전 저장 | [대안] 저장 생략 | [선택] 피험자 데이터 유실 방지
+        resultTable = struct2table(trialResults, 'AsArray', true);
+        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
+        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
+    end
+
     rethrow(errInfo); % [역할] 실제 에러 원인을 MATLAB 명령 창에 그대로 출력 | [왜] 디버깅 시 어디서 멈췄는지 바로 확인 | [대안] disp(errInfo.message) | [선택] 스택 트레이스 보존
 end

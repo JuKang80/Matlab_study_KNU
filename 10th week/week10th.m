@@ -4,18 +4,27 @@ clc;
 close all;
 sca;
 
-subjectID = 'S01';
+subjectID   = 'S01';
+isDebugMode = true;
 
 rng('shuffle');
 seedInfo = rng;
 
 if ismac
-    Screen('Preference', 'SkipSyncTests', 2);
+    if isDebugMode
+        Screen('Preference', 'SkipSyncTests', 2);
+    else
+        Screen('Preference', 'SkipSyncTests', 0);
+    end
     Screen('Preference', 'VisualDebugLevel', 1);
     % Intel Mac 텍스트 크래시 발생 시 아래 주석 해제
     % Screen('Preference', 'TextRenderer', 0);
 else
-    Screen('Preference', 'SkipSyncTests', 1);
+    if isDebugMode
+        Screen('Preference', 'SkipSyncTests', 1);
+    else
+        Screen('Preference', 'SkipSyncTests', 0);
+    end
 end
 
 PsychDefaultSetup(1);
@@ -28,7 +37,7 @@ try
     black        = BlackIndex(screenNumber);
     gray         = white / 2;
 
-    if ismac
+    if ismac && isDebugMode
         [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
     else
         [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
@@ -44,8 +53,12 @@ try
     frameTime = Screen('GetFlipInterval', window);
 
     %% [Part 2] 경로, 사진 사전 로딩, 실험 변수
-    imageFolder = fullfile(pwd, 'images');
-    saveFolder  = fullfile(pwd, 'data');
+    scriptFolder = fileparts(mfilename('fullpath'));
+    if isempty(scriptFolder)
+        scriptFolder = pwd;
+    end
+    imageFolder = fullfile(scriptFolder, 'images');
+    saveFolder  = fullfile(scriptFolder, 'data');
     if ~isfolder(saveFolder)
         mkdir(saveFolder);
     end
@@ -87,15 +100,16 @@ try
     spacePerImage = (2 * pi * circleRadius) / imageCount;
     maxThumbSize  = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
 
-    for i = 1:imageCount
-        angleRad = (i - 1) * (2 * pi / imageCount) - pi / 2;
-        imageX   = centerX + circleRadius * cos(angleRad);
-        imageY   = centerY + circleRadius * sin(angleRad);
+    angles     = linspace(-90, 270, imageCount + 1);
+    angles(end) = [];
+    imageX     = centerX + circleRadius * cosd(angles);
+    imageY     = centerY + circleRadius * sind(angles);
 
+    for i = 1:imageCount
         origHeight = imageSizes(i, 1);
         origWidth  = imageSizes(i, 2);
         scaleRatio = min(maxThumbSize / origWidth, maxThumbSize / origHeight);
-        targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], imageX, imageY);
+        targetBox  = CenterRectOnPoint([0, 0, origWidth * scaleRatio, origHeight * scaleRatio], imageX(i), imageY(i));
         Screen('DrawTexture', window, imageTextures(i), [], targetBox);
     end
 
@@ -185,5 +199,13 @@ catch errInfo
     fclose('all');
     sca;
     ShowCursor;
+
+    if exist('trialResults', 'var') && ~isempty(trialResults)
+        resultTable = struct2table(trialResults, 'AsArray', true);
+        timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+        csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
+        writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
+    end
+
     rethrow(errInfo);
 end

@@ -93,9 +93,9 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     spacePerImage = (2 * pi * circleRadius) / imageCount;  % [역할] 원 둘레를 사진 수로 나눈 1장당 할당 간격 | [왜] 사진이 많아질수록 1장당 공간을 줄여 겹침 방지 | [대안] 2*r*sin(pi/N) 현의 길이 | [선택] 둘레 나누기가 직관적이고 설명이 쉬움
     maxThumbSize  = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65)); % [역할] 썸네일 최대 한 변 길이 | [왜] 많을 땐 간격의 65%로 겹침 방지, 적을 땐 화면 18% 상한으로 과대 확대 방지 | [대안] 고정 200px | [선택] 사진 개수 변화에 완벽 대응
 
-    % [4주차 패턴 + PTB 표준] linspace로 -90도(12시)~270도를 N등분하고, 겹치는 끝점(270도 == -90도) 제거 후 cosd/sind로 한 번에 좌표 계산
-    angles     = linspace(-90, 270, imageCount + 1); % [역할] 12시(-90도)부터 시계방향으로 N+1개 각도 생성 | [왜] 0~360 대신 -90~270을 쓰면 12시부터 시계방향 배치 | [대안] for문 안 (i-1)*360/N | [선택] 4주차에 쓴 linspace 재사용
-    angles(end) = [];                                % [역할] 마지막 끝점(270도) 제거 | [왜] -90도와 270도는 같은 위치라 안 빼면 첫 사진과 마지막 사진이 겹침 | [대안] 1:end-1 인덱싱 | [선택] PTB 커뮤니티 가장 표준적인 관용구
+    % [4주차 패턴 + PTB 표준] linspace로 0~360도를 N등분하고, 겹치는 끝점(360도 == 0도) 제거 후 cosd/sind로 한 번에 좌표 계산
+    angles      = linspace(0, 360, imageCount + 1); % [역할] 0~360도를 N+1개 각도로 균등 분할 | [왜] 4주차 도(degree) 단위 패턴 그대로 재사용 | [대안] for문 안 (i-1)*360/N | [선택] 한 줄로 각도 배열 생성
+    angles(end) = [];                               % [역할] 마지막 끝점(360도) 제거 | [왜] 0도와 360도는 같은 위치라 안 빼면 첫 사진과 마지막 사진이 겹침 | [대안] 1:end-1 인덱싱 | [선택] PTB 커뮤니티 가장 표준적인 관용구
     imageX     = centerX + circleRadius * cosd(angles); % [역할] 모든 사진의 X좌표 한 번에 계산 | [왜] 도(degree) 단위 cosd로 라디안 변환 없이 직관적 | [대안] cos(deg2rad(angles)) | [선택] 4주차 cosd/sind 패턴과 통일
     imageY     = centerY + circleRadius * sind(angles); % [역할] 모든 사진의 Y좌표 한 번에 계산 | [왜] 상동 | [대안] 상동 | [선택] 상동
 

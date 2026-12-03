@@ -100,7 +100,7 @@ try
     spacePerImage = (2 * pi * circleRadius) / imageCount;
     maxThumbSize  = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
 
-    angles     = linspace(-90, 270, imageCount + 1);
+    angles      = linspace(0, 360, imageCount + 1);
     angles(end) = [];
     imageX     = centerX + circleRadius * cosd(angles);
     imageY     = centerY + circleRadius * sind(angles);

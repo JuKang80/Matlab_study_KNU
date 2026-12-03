@@ -160,13 +160,13 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
         end
         RestrictKeysForKbCheck([]);
 
-        % [역할] 이번 시행 결과를 한글 이름표로 기록 | [왜] CSV를 열었을 때 바로 의미를 알아보고, 추후 seedInfo.Seed로 재현 가능
-        trialResults(trial).피험자ID   = string(subjectID);
-        trialResults(trial).난수시드   = seedInfo.Seed;
-        trialResults(trial).시행번호   = trial;
-        trialResults(trial).사진번호   = currentImageIdx;
-        trialResults(trial).사진파일명 = string(imageNames{currentImageIdx});
-        trialResults(trial).반응시간_초 = reactionTime;
+        % [역할] 이번 시행 결과를 구조체(영문 필드명)로 기록 | [왜] MATLAB 구조체 필드명은 영문/숫자/_만 허용되므로 영문으로 기록하고 CSV 저장 시 한글 열 이름으로 바꿈
+        trialResults(trial).subjectID    = string(subjectID);
+        trialResults(trial).randSeed     = seedInfo.Seed;
+        trialResults(trial).trialNum     = trial;
+        trialResults(trial).imageNum     = currentImageIdx;
+        trialResults(trial).imageName    = string(imageNames{currentImageIdx});
+        trialResults(trial).reactionTime = reactionTime;
     end
 
     %% [Part 5] 종료 안내 화면 & 정상 결과 저장 & 자원 해제
@@ -177,7 +177,8 @@ try % [역할] 본 실험 중 에러/ESC 발생 시 catch로 안전 복구 | [�
     Screen('Flip', window, endScreenTime + 2.0 - 0.5 * frameTime);
 
     if ~isempty(trialResults) % [역할] 기록이 있으면 CSV 저장 | [왜] 빈 struct를 struct2table하면 에러가 날 수 있음 | [대안] 조건문 없이 저장 | [선택] 안전성 확보
-        resultTable = struct2table(trialResults, 'AsArray', true); % [왜] 'AsArray', true는 1행만 있어도 안전하게 표로 변환 | [대안] cell2table | [선택] 필드명이 자동으로 열 이름이 됨
+        resultTable = struct2table(trialResults, 'AsArray', true); % [왜] 'AsArray', true는 1행만 있어도 안전하게 표로 변환 | [대안] cell2table | [선택] 구조체를 표로 변환하는 표준 함수
+        resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'}; % [역할] CSV 열 이름을 보기 쉬운 한글로 변경 | [왜] 구조체 필드명엔 한글을 못 쓰므로 표 변환 직후 한글 제목 적용
         timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss')); % [왜] 실행 시각을 파일명에 넣어 기존 결과 덮어쓰기 방지 | [대안] 고정 파일명 | [선택] 데이터 유실 방지
         csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s.csv', subjectID, timeText));
         writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8'); % [왜] 한글 열 이름이 엑셀에서 깨지지 않도록 UTF-8 지정 | [대안] 기본 인코딩 | [선택] 한글 필드명 깨짐 방지
@@ -199,6 +200,7 @@ catch errInfo
     %             그때까지 모은 데이터(trialResults)가 날아가지 않게 '_aborted.csv'로 한 번 더 건져냅니다.
     if exist('trialResults', 'var') && ~isempty(trialResults) % [역할] 중간 중단 시 부분 데이터 안전 저장 | [대안] 저장 생략 | [선택] 피험자 데이터 유실 방지
         resultTable = struct2table(trialResults, 'AsArray', true);
+        resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
         timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
         csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
         writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');

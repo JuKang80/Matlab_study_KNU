@@ -167,12 +167,12 @@ try
         end
         RestrictKeysForKbCheck([]);
 
-        trialResults(trial).피험자ID   = string(subjectID);
-        trialResults(trial).난수시드   = seedInfo.Seed;
-        trialResults(trial).시행번호   = trial;
-        trialResults(trial).사진번호   = currentImageIdx;
-        trialResults(trial).사진파일명 = string(imageNames{currentImageIdx});
-        trialResults(trial).반응시간_초 = reactionTime;
+        trialResults(trial).subjectID    = string(subjectID);
+        trialResults(trial).randSeed     = seedInfo.Seed;
+        trialResults(trial).trialNum     = trial;
+        trialResults(trial).imageNum     = currentImageIdx;
+        trialResults(trial).imageName    = string(imageNames{currentImageIdx});
+        trialResults(trial).reactionTime = reactionTime;
     end
 
     %% [Part 5] 종료 및 결과 저장
@@ -184,6 +184,7 @@ try
 
     if ~isempty(trialResults)
         resultTable = struct2table(trialResults, 'AsArray', true);
+        resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
         timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
         csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s.csv', subjectID, timeText));
         writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
@@ -202,6 +203,7 @@ catch errInfo
 
     if exist('trialResults', 'var') && ~isempty(trialResults)
         resultTable = struct2table(trialResults, 'AsArray', true);
+        resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
         timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
         csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s_aborted.csv', subjectID, timeText));
         writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');

@@ -48,7 +48,7 @@ try
     imageFiles = [dir(fullfile(imageFolder, '*.png')); ...
                   dir(fullfile(imageFolder, '*.jpg')); ...
                   dir(fullfile(imageFolder, '*.jpeg'))];
-    if isempty(imageFiles)
+    if isempty(imageFiles) 
         error('images 폴더에 사진이 없습니다: %s', imageFolder);
     end
 
@@ -112,8 +112,7 @@ try
 
         Screen('FillRect', window, gray);
         Screen('DrawTexture', window, imageTextures(currentImageIdx), [], singleBox);
-        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), ...
-            'center', round(screenHeight * 0.90), white);
+        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), 'center', round(screenHeight * 0.90), white);
         imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime);
 
         keyPressTime = waitForSpace(spaceKey, escKey);

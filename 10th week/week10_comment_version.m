@@ -48,6 +48,8 @@ try
     [centerX, centerY] = RectCenter(windowRect); 
     ifi = Screen('GetFlipInterval', window); % 1프레임 갱신 간격
 
+    
+
     % 실험 설정, 사진 사전 로딩, 키보드 및 결과 기록 변수 정의 
     % 파일 경로 이해못함 
     % 사진 사전 로딩도 이해못함 
@@ -58,6 +60,38 @@ try
 
     % 중앙 음시점 좌표 미리 정의 
     fixCoords = [-15, 15, 0, 0; 0, 0, -15, 15]; 
+
+
+    imgDir = fullfile(baseDir, 'images');
+    imgFiles = [dir(fullfile(imgDir, '*.png')), dir(fullfile(imgDir, '*.jpg')), dir(fullfile(imgDir, '*.jpeg'))];
+    if isempty(imgFiles)
+        error('images 폴더에 사진이 없습니다: %s', imgDir);
+    end
+
+    [~, sortIdx] = sort({imgFiles.name});
+    imgFiles = imgFiles(sortIdx);
+    numImgs = length(imgFiles);
+
+    textures = zeros(1, numImgs);
+    imgSizes = zeros(numImgs, 2); % [높이, 너비]
+    imgNames = cell(1, numImgs);
+    for i = 1:numImgs
+        imgNames{i} = imgFiles(i).name;
+        imgData = imread(fullfile(imgDir, imgFiles(i).name));
+        imgSizes(i, :) = [size(imgData, 1), size(imgData, 2)];
+        textures(i) = Screen('MakeTexture', window, imgData); 
+    end
+
+    % 랜덤 제시 생성 
+    totalTrials = numImgs; 
+    trialOrder = randperm(numImgs);
+
+    dataDir = fullfile(baseDIR, 'data');
+    if ~isfolder(dataDir)
+        mkdir(dataDir);
+    end
+    logData = struct([]); 
+    
 
     % [가이드 1] 데이터 기록 준비 (빈 메모장 + 저장 폴더 만들기)
     % - dataDir: 결과 CSV를 넣어둘 'data' 폴더 경로. 없으면 mkdir로 자동 생성합니다.

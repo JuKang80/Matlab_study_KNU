@@ -1,0 +1,187 @@
+% 1. 본인이 원하는 사진 5장을 준비해주세요.
+% 2. 첫 화면에 사진 목록 5장을 보여주세요.
+% 3. 키보드를 누르면 1장씩 랜덤한 순서로 보여주세요.
+
+%% 1. 초기 설정
+clear;
+clc;
+close all;
+sca;
+
+subjectID = 'S01';
+
+rng('shuffle');
+seedInfo = rng;
+
+if ismac
+    Screen('Preference', 'SkipSyncTests', 2);
+    Screen('Preference', 'VisualDebugLevel', 1);
+else
+    Screen('Preference', 'SkipSyncTests', 1);
+end
+
+PsychDefaultSetup(1);
+
+try
+    screens      = Screen('Screens');
+    screenNumber = max(screens);
+    white        = WhiteIndex(screenNumber);
+    gray         = white / 2;
+
+    if ismac
+        [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
+    else
+        [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
+    end
+
+    Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+    Screen('TextSize', window, 24);
+    HideCursor;
+
+    screenWidth  = windowRect(3);
+    screenHeight = windowRect(4);
+    [centerX, centerY] = RectCenter(windowRect);
+    frameTime = Screen('GetFlipInterval', window);
+
+    %% 2. 사진 불러오기 및 정중앙 크롭 영역 계산
+    imageFolder = 'images';
+    saveFolder  = 'data';
+    if ~isfolder(saveFolder)
+        mkdir(saveFolder);
+    end
+
+    imageFiles = [dir(fullfile(imageFolder, '*.png')); dir(fullfile(imageFolder, '*.jpg')); dir(fullfile(imageFolder, '*.jpeg'))];
+    if isempty(imageFiles)
+        error('images 폴더에 사진이 없습니다: %s', imageFolder);
+    end
+
+    [~, sortOrder] = sort({imageFiles.name});
+    imageFiles = imageFiles(sortOrder);
+    imageCount = length(imageFiles);
+
+    for i = 1:imageCount
+        imageNames{i} = imageFiles(i).name;
+        imageData     = imread(fullfile(imageFolder, imageFiles(i).name));
+        [origHeight, origWidth, ~] = size(imageData);
+        minSide       = min(origHeight, origWidth);
+        cropBox(i, :) = CenterRectOnPoint([0, 0, minSide, minSide], origWidth / 2, origHeight / 2);
+        imageTextures(i) = Screen('MakeTexture', window, imageData);
+    end
+
+    randomOrder   = randperm(imageCount);
+    spaceKey      = KbName('space');
+    escKey        = KbName('ESCAPE');
+    fixationCross = [-15, 15, 0, 0; 0, 0, -15, 15];
+    trialResults  = struct([]);
+
+    KbReleaseWait;
+
+    %% 3. 첫 화면: 원형 목록 제시 및 키 입력 대기
+    Screen('FillRect', window, gray);
+
+    circleRadius  = min(screenWidth, screenHeight) * 0.28;
+    spacePerImage = (2 * pi * circleRadius) / imageCount;
+    thumbSize     = min(floor(min(screenWidth, screenHeight) * 0.18), floor(spacePerImage * 0.65));
+
+    angles      = linspace(0, 360, imageCount + 1);
+    angles(end) = [];
+    imageX      = centerX + circleRadius * cosd(angles);
+    imageY      = centerY + circleRadius * sind(angles);
+
+    for i = 1:imageCount
+        targetBox = CenterRectOnPoint([0, 0, thumbSize, thumbSize], imageX(i), imageY(i));
+        Screen('DrawTexture', window, imageTextures(i), cropBox(i, :), targetBox);
+    end
+
+    DrawFormattedText(window, 'Press SPACE to start (ESC to exit)', 'center', round(screenHeight * 0.93), white);
+    Screen('Flip', window);
+
+    waitForSpace(spaceKey, escKey);
+
+    %% 4. 랜덤 순서로 1장씩 제시 및 반응시간 기록
+    singleSize = round(min(screenWidth, screenHeight) * 0.60);
+    singleBox  = CenterRectOnPoint([0, 0, singleSize, singleSize], centerX, centerY);
+
+    for trial = 1:imageCount
+        KbReleaseWait;
+        currentImageIdx = randomOrder(trial);
+
+        Screen('FillRect', window, gray);
+        Screen('DrawLines', window, fixationCross, 3, white, [centerX, centerY]);
+        fixStartTime = Screen('Flip', window);
+
+        Screen('FillRect', window, gray);
+        Screen('DrawTexture', window, imageTextures(currentImageIdx), cropBox(currentImageIdx, :), singleBox);
+        DrawFormattedText(window, sprintf('%d / %d - Press SPACE for next (ESC to exit)', trial, imageCount), 'center', round(screenHeight * 0.90), white);
+        imageStartTime = Screen('Flip', window, fixStartTime + 0.5 - 0.5 * frameTime);
+
+        keyPressTime = waitForSpace(spaceKey, escKey);
+        reactionTime = keyPressTime - imageStartTime;
+
+        trialResults(trial).subjectID    = string(subjectID);
+        trialResults(trial).randSeed     = seedInfo.Seed;
+        trialResults(trial).trialNum     = trial;
+        trialResults(trial).imageNum     = currentImageIdx;
+        trialResults(trial).imageName    = string(imageNames{currentImageIdx});
+        trialResults(trial).reactionTime = reactionTime;
+    end
+
+    %% 5. 종료 및 CSV 저장
+    Screen('FillRect', window, gray);
+    DrawFormattedText(window, 'Experiment Finished! Thank you.', 'center', 'center', white);
+    Screen('Flip', window);
+    WaitSecs(1.5);
+
+    saveCsv(trialResults, saveFolder, subjectID, '');
+
+    RestrictKeysForKbCheck([]);
+    fclose('all');
+    sca;
+    ShowCursor;
+
+catch errInfo
+    RestrictKeysForKbCheck([]);
+    fclose('all');
+    sca;
+    ShowCursor;
+
+    if exist('trialResults', 'var')
+        saveCsv(trialResults, saveFolder, subjectID, '_aborted');
+    end
+
+    rethrow(errInfo);
+end
+
+%% 로컬 함수
+function pressTime = waitForSpace(spaceKey, escKey)
+    RestrictKeysForKbCheck([spaceKey, escKey]);
+    while true
+        [~, pressTime, keyCode] = KbCheck;
+        if keyCode(escKey)
+            error('사용자에 의해 중단되었습니다.');
+        end
+        if keyCode(spaceKey)
+            KbReleaseWait;
+            break;
+        end
+    end
+    RestrictKeysForKbCheck([]);
+end
+
+function saveCsv(trialResults, saveFolder, subjectID, suffix)
+    if isempty(trialResults)
+        return;
+    end
+    resultTable = struct2table(trialResults, 'AsArray', true);
+    resultTable.Properties.VariableNames = {'피험자ID', '난수시드', '시행번호', '사진번호', '사진파일명', '반응시간_초'};
+    timeText    = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+    csvFilePath = fullfile(saveFolder, sprintf('%s_result_%s%s.csv', subjectID, timeText, suffix));
+    writetable(resultTable, csvFilePath, 'Encoding', 'UTF-8');
+    fid = fopen(csvFilePath, 'r');
+    rawBytes = fread(fid, '*uint8');
+    fclose(fid);
+    fid = fopen(csvFilePath, 'w');
+    fwrite(fid, [239, 187, 191], 'uint8');
+    fwrite(fid, rawBytes, 'uint8');
+    fclose(fid);
+end

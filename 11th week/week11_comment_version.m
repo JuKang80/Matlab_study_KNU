@@ -13,8 +13,7 @@
 %      알파 마스크나 복잡한 이미지 합성 없이, 기존 주차에서 익숙한 이중 for문과
 %      Screen('FillRect')만으로 참고 이미지와 동일한 픽셀 블록 원형 Masking을 구현합니다.
 %   3. Screen('Flip') 직후 Screen('GetImage') + PNG 저장:
-%      Flip 전에는 백버퍼에만 그려져 있어 빈 화면이 캡처됩니다. 반드시 Flip 후
-%      자극 정사각형 영역(captureRect)만 잘라 무손실 PNG로 저장해 경계 번짐을 막습니다.
+%      Flip 후 PTB 창 전체를 캡처해 저장합니다. 자극 부분만 자른 이미지와는 저장 범위가 다릅니다.
 % =========================================================================
 
 %% [Part 1] 기본 환경 초기화 및 Windows 설정
@@ -68,14 +67,6 @@ try % [역할] 실행 중 에러 또는 ESC 중단 시 catch 블록으로 안전
     cellSize  = 8;            % [역할] 개별 흑백 사각형 1칸의 한 변 길이(픽셀) | [왜] 참고 이미지처럼 격자 무늬가 또렷하게 보이도록 설정 | [대안] 4(더 촘촘), 10(더 큼) | [선택] 참고 이미지 밀도와 유사
     radius    = stimSize / 2; % [역할] 원형 Masking 자극의 반지름(200px) | [왜] 중심에서 각 셀까지의 거리를 반지름과 비교해 원 안쪽만 채우기 위함 | [대안] stimSize * 0.5 | [선택] 수학적 직관성
     blackProb = 0.5;          % [역할] 각 사각형이 검은색이 될 확률(50%) | [왜] 흰 배경과 검은 사각형이 균등하게 섞여 특정 밝기 편향을 방지 | [대안] 0.3~0.7 조절 가능 | [선택] 표준 이진 노이즈(Binary Noise) 비율
-    padding   = 40;           % [역할] 저장할 이미지에서 원 바깥 회색 여백(픽셀) | [왜] 참고 이미지처럼 회색 정사각형 프레임 안에 원이 여유 있게 담기도록 함 | [대안] 0(원에 딱 맞춤) | [선택] 참고 이미지 비율 재현
-
-    % [역할] 원형 자극을 감싸는 정사각형 캡처 영역 [left, top, right, bottom] 계산
-    % [왜] 전체 모니터(1920x1080)가 아니라 자극 영역(480x480)만 잘라 저장해야 추후 실험에서 자극 이미지로 바로 재사용 가능
-    captureHalf = radius + padding;
-    captureRect = round([centerX - captureHalf, centerY - captureHalf, ...
-                         centerX + captureHalf, centerY + captureHalf]);
-
     % [역할] 자극을 구성할 정사각형 격자의 좌상단 시작 좌표 및 칸 수 계산
     % [왜] 화면 정중앙을 기준으로 좌우/상하 대칭되게 격자를 깔기 위함
     gridLeft   = centerX - radius;
@@ -140,7 +131,7 @@ try % [역할] 실행 중 에러 또는 ESC 중단 시 catch 블록으로 안전
         end
     end
 
-    %% [Part 4] 화면 제시(Flip) -> 자극 영역 캡처(GetImage) -> PNG 사진 저장(imwrite)
+    %% [Part 4] 화면 제시(Flip) -> PTB 창 전체 캡처(GetImage) -> PNG 사진 저장(imwrite)
     % [역할] 백버퍼에 그려둔 원형 Masking 자극을 실제 화면에 표시 (dontclear=1로 백버퍼 유지)
     % [왜 — 매우 중요!]
     %   1. Screen('GetImage')는 화면에 이미 표시된 전면 버퍼(frontBuffer)를 읽어오므로,
@@ -149,9 +140,9 @@ try % [역할] 실행 중 에러 또는 ESC 중단 시 catch 블록으로 안전
     %      캡처 직후 아래쪽에 안내 문구만 덧붙여 다시 Flip할 때 자극이 사라지지 않습니다.
     Screen('Flip', window, [], 1);
 
-    % [역할] 표시된 화면에서 자극 정사각형 영역(captureRect)만 RGB 이미지 행렬로 캡처
-    % [왜] 전체 화면이 아닌 자극 영역만 잘라 저장해야 추후 인지실험 자극 이미지로 바로 활용 가능
-    imgArray = Screen('GetImage', window, captureRect);
+    % 이번 저장은 회색 주변 영역을 포함한 PTB 창 전체를 RGB 이미지로 캡처합니다.
+    % 원형 자극 부분만 잘라낸 이미지와는 저장 범위가 다릅니다.
+    imgArray = Screen('GetImage', window);
 
     % [역할] 실행 시각이 포함된 고유 파일명 생성 및 PNG 포맷으로 저장
     % [왜 1] 타임스탬프를 붙이면 여러 번 실행해도 이전에 만든 Masking 자극을 덮어쓰지 않음
@@ -161,10 +152,10 @@ try % [역할] 실행 중 에러 또는 ESC 중단 시 catch 블록으로 안전
     savePath  = fullfile(saveFolder, fileName);
     imwrite(imgArray, savePath);
 
-    % [역할] 캡처가 끝난 뒤, 자극 아래(캡처 영역 바깥)에 저장 완료 안내 문구 표시
-    % [왜] 캡처 전에 글자를 그리면 사진에 글자가 찍힐 수 있으므로, 저장 완료 후 확인용 안내만 추가
+    % [역할] 저장이 끝난 뒤 PTB 창 하단에 저장 완료 안내 문구 표시
+    % [왜] 안내 문구는 캡처 후에 표시해 저장된 이미지에는 포함되지 않게 함
     infoText = sprintf('Saved: %s | Press SPACE or ESC to exit', fileName);
-    textY    = min(captureRect(4) + 30, screenHeight - 40); % 화면 하단 잘림 방지
+    textY    = screenHeight - 40; % 화면 하단 잘림 방지
     DrawFormattedText(window, infoText, 'center', textY, white);
     Screen('Flip', window); % [왜] 앞선 Flip에서 dontclear=1로 유지된 자극 위에 안내 문구가 함께 표시됨
 

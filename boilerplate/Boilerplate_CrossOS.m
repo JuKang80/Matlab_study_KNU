@@ -1,7 +1,7 @@
 %% =========================================================================
 % [PTB Boilerplate - Cross-OS (macOS / Windows 겸용) 통합 기본 템플릿]
-% ismac 자동 분기로 맥북과 윈도우 PC 모두에서 바로 실행할 수 있는 뼈대 파일입니다.
-% (9주차 표준: KbCheck, ifi 예약 Flip, ESC 세이프 세이브, 디버그 모드 스위치 포함)
+% ismac / ispc 자동 분기로 Intel Mac과 Windows PC에서 바로 실행할 수 있는 뼈대 파일입니다.
+% (9주차 표준: KbCheck, ifi 예약 Flip, ESC 세이프 세이브 포함)
 %
 % ※ 참고할 만한 최신 PTB-3 실험 템플릿 (구조/설계 구경용):
 %    - https://github.com/GidonFrischkorn/ExpTemplate-PTB3 (행동 인지실험 표준 템플릿)
@@ -18,33 +18,29 @@ sca;
 % -------------------------------------------------------------------------
 % ★ [실험 실행 전 확인 항목]
 % -------------------------------------------------------------------------
-subjectID   = 'S01'; % 피험자 ID (CSV 파일명 및 데이터 열에 자동 기록)
-isDebugMode = true;  % true: 디버깅(Sync 생략) / false: 본 실험(Sync 검사)
+subjectID = 'S01'; % 피험자 ID (CSV 파일명 및 데이터 열에 자동 기록)
 
 % [난수 시드 초기화 — 필요 시 주석 해제]
 % MATLAB은 재시작할 때마다 같은 난수 순서(시드 0)로 시작합니다.
 % 실행마다 다른 랜덤 순서가 필요할 때 아래 줄의 주석을 해제하세요.
 % rng('shuffle');
 
-if ismac
-    % [macOS 설정]
-    if isDebugMode
-        Screen('Preference', 'SkipSyncTests', 2);
-    else
-        Screen('Preference', 'SkipSyncTests', 0); % macOS에서 실패 시 1 또는 2로 조정
-    end
-    % [선택 옵션 — 증상이 있을 때만 주석 해제]
-    % Screen('Preference', 'TextRenderer', 0);      % DrawFormattedText 크래시 발생 시만 사용
-    % Screen('Preference', 'TextAntiAliasing', 1);  % 글자 테두리 부드럽게 처리
-    % Screen('Preference', 'VisualDebugLevel', 1);  % 시작 시 PTB 로고/진단 화면 생략
+% OS별 환경 설정 (Intel Mac / Windows / 기타 OS)
+if ismac && strcmp(computer('arch'), 'maci64')
+    % [Intel Mac 설정] 4종 호환 세팅 + 창 모드
+    Screen('Preference', 'SkipSyncTests', 2);
+    Screen('Preference', 'TextRenderer', 0);
+    Screen('Preference', 'VisualDebugLevel', 1);
+    Screen('Preference', 'ConserveVRAM', 64);
+    openWindowRect = [0, 0, 1280, 800];
+elseif ispc
+    % [Windows 설정] 전체 화면 (본 실험 정밀 검사 시 SkipSyncTests를 0으로 변경)
+    Screen('Preference', 'SkipSyncTests', 1);
+    openWindowRect = [];
 else
-    % [Windows 설정]
-    if isDebugMode
-        Screen('Preference', 'SkipSyncTests', 1);
-    else
-        Screen('Preference', 'SkipSyncTests', 0);
-    end
-    % Screen('Preference', 'VisualDebugLevel', 1);  % 시작 시 PTB 로고/진단 화면 생략
+    % [기타 OS(Apple Silicon Mac, Linux 등) 설정]
+    Screen('Preference', 'SkipSyncTests', 1);
+    openWindowRect = [];
 end
 
 % PTB 기본 환경 초기화 (키보드 명칭 통일, 0~255 색상 체계 유지)
@@ -61,13 +57,9 @@ try
     gray         = white / 2;
 
     % ---------------------------------------------------------------------
-    % 1-2. 실험 화면 창 열기 (Mac 디버깅은 창 모드, Windows는 항상 전체 화면)
+    % 1-2. 실험 화면 창 열기 (OS별 openWindowRect 적용)
     % ---------------------------------------------------------------------
-    if ismac && isDebugMode
-        [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
-    else
-        [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
-    end
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect);
 
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA'); % 알파블렌딩
     Screen('TextSize', window, 24); % 기본 폰트 크기 설정

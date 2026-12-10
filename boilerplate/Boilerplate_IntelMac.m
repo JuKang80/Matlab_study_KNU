@@ -12,7 +12,7 @@
 %    - https://github.com/JnsLns/ptb_experiment_template   (정신물리학 실험 템플릿)
 % =========================================================================
 
-%% [Part 1] 기본 환경 초기화 및 디버그/본 실험 모드 설정
+%% [Part 1] 기본 환경 초기화 및 Intel Mac 설정
 clear;
 clc;
 close all;
@@ -21,8 +21,7 @@ sca;
 % -------------------------------------------------------------------------
 % ★ [실험 실행 전 확인 항목]
 % -------------------------------------------------------------------------
-subjectID   = 'S01'; % 피험자 ID (CSV 파일명 및 데이터 열에 자동 기록)
-isDebugMode = true;  % true: 디버깅(창 모드 + Sync 생략) / false: 본 실험(전체 화면 + Sync 검사)
+subjectID = 'S01'; % 피험자 ID (CSV 파일명 및 데이터 열에 자동 기록)
 
 % [난수 시드 초기화 — 필요 시 주석 해제]
 % MATLAB은 재시작할 때마다 같은 난수 순서(시드 0)로 시작합니다.
@@ -30,20 +29,13 @@ isDebugMode = true;  % true: 디버깅(창 모드 + Sync 생략) / false: 본 �
 % rng('shuffle');
 
 % -------------------------------------------------------------------------
-% ★ [macOS 환경 설정]
+% ★ [Intel Mac 환경 설정] (4종 호환 세팅 + 창 모드)
 % -------------------------------------------------------------------------
-if isDebugMode
-    % 디버깅/실습 시 주사율 동기화 검사 비활성화 (macOS에서 창이 안 열릴 때 필수)
-    Screen('Preference', 'SkipSyncTests', 2);
-else
-    % 본 실험 시 정밀 타이밍 검증 활성화 (macOS에서 실패 시 1 또는 2로 조정)
-    Screen('Preference', 'SkipSyncTests', 0);
-end
-
-% [선택 옵션 — 없어도 정상 작동하며, 증상이 있을 때만 주석 해제해서 사용]
-% Screen('Preference', 'TextRenderer', 0);      % DrawFormattedText 호출 시 MATLAB이 튕길 때만 구형 렌더러로 전환
-% Screen('Preference', 'TextAntiAliasing', 1);  % 글자 테두리를 부드럽게 처리하고 싶을 때 사용
-% Screen('Preference', 'VisualDebugLevel', 1);  % 시작 시 깜빡이는 PTB 로고/진단 화면을 생략하고 싶을 때 사용
+Screen('Preference', 'SkipSyncTests', 2);
+Screen('Preference', 'TextRenderer', 0);
+Screen('Preference', 'VisualDebugLevel', 1);
+Screen('Preference', 'ConserveVRAM', 64);
+openWindowRect = [0, 0, 1280, 800]; % 전체 화면이 필요하면 []로 변경
 
 % PTB 기본 환경 초기화 (키보드 명칭 통일, 0~255 색상 체계 유지)
 PsychDefaultSetup(1);
@@ -59,13 +51,9 @@ try
     gray         = white / 2;
 
     % ---------------------------------------------------------------------
-    % 1-2. 실험 화면 창 열기 (isDebugMode에 따라 창 모드 / 전체 화면 자동 전환)
+    % 1-2. 실험 화면 창 열기 (Intel Mac 창 모드 기본 적용)
     % ---------------------------------------------------------------------
-    if isDebugMode
-        [window, windowRect] = Screen('OpenWindow', screenNumber, gray, [0, 0, 1280, 800]);
-    else
-        [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
-    end
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect);
 
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA'); % 알파블렌딩
     Screen('TextSize', window, 24); % 기본 폰트 크기 설정

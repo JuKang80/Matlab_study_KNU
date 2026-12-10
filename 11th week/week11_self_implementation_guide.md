@@ -39,15 +39,34 @@ PR #18의 `week11_comment_version.m`과 `week11_IntelMac.m`은 400 px / 8 px 격
 
 | 과제 단계 | 읽을 자료와 확인할 부분 | 왜 관련 있는가 |
 |---|---|---|
-| 화면에 기본 도형 그리기 | [HelloShapesDemo.m](https://github.com/Psychtoolbox-3/Psychtoolbox-3/blob/master/Psychtoolbox/PsychDemos/ECVP2013/HelloShapesDemo.m)의 창 열기, `FillRect`, `FillOval`, `Flip` 부분 | 창과 색을 정하고 도형을 백버퍼에 그린 뒤 화면에 표시하는 최소 흐름을 볼 수 있습니다. |
+| 화면에 기본 도형 그리기 | 공식 `PsychDemos/ECVP2013/[HelloShapesDemo.m](https://github.com/Psychtoolbox-3/Psychtoolbox-3/blob/master/Psychtoolbox/PsychDemos/ECVP2013/HelloShapesDemo.m)`의 창 열기, `FillRect`, `FillOval`, `Flip` 부분 | 창과 색을 정하고 도형을 백버퍼에 그린 뒤 화면에 표시하는 최소 흐름을 볼 수 있습니다. 이 과제의 정지 자극을 1회 생성하는 구현에 더 가깝습니다. |
 | 흑백 사각형 배치 | [Screen-FillRect 문서](https://psychtoolbox.org/docs/Screen-FillRect)의 `rect` 좌표와 여러 사각형을 한 번에 그리는 4×N 좌표 행렬 설명 | 셀 하나의 사각형 좌표를 이해하고, 나중에 필요할 때 여러 셀을 묶어 그리는 방법을 확인할 수 있습니다. |
 | 원형 영역의 경계 | [Screen-FillOval 문서](https://psychtoolbox.org/docs/Screen-FillOval)와 HelloShapesDemo의 `FillOval` 예제 | 사각형 `rect` 안에 들어가는 타원/원을 그립니다. 원을 경계표시로 그리는 방법과, 원 내부에 사각형을 선별해 배치하는 방법은 서로 다르다는 점을 비교하세요. |
-| 무작위 노이즈와 텍스처 | [FastNoiseDemo.m](https://github.com/Psychtoolbox-3/Psychtoolbox-3/blob/master/Psychtoolbox/PsychDemos/FastNoiseDemo.m)의 `noiseimg` 생성, `MakeTexture`, `DrawTexture`, 필터 설정 부분 | MATLAB 배열로 노이즈를 만든 뒤 텍스처로 화면에 그리는 흐름을 보여 줍니다. 이 예제는 프레임마다 텍스처를 만드는 빠른 노이즈 시연이므로, 정지 사각형 과제에 그대로 옮기기보다 배열·텍스처가 필요한 경우에만 참고하세요. |
-| 원형 aperture와 알파 | [FastMaskedNoiseDemo.m](https://github.com/Psychtoolbox-3/Psychtoolbox-3/blob/master/Psychtoolbox/PsychDemos/FastMaskedNoiseDemo.m)의 오프스크린 aperture, `FillOval`, 알파 채널, `BlendFunction`, `DrawTexture` 부분 | 노이즈 텍스처 위에 투명한 원형 창을 겹쳐 둥근 영역만 보이게 하는 고급 방법입니다. 경계가 매끈하거나 프레임별로 계속 바뀌는 자극에 유용하지만, 초보자용 첫 구현에는 구성 요소가 많습니다. |
+| 무작위 노이즈와 텍스처 | 공식 `PsychDemos/[FastNoiseDemo.m](https://github.com/Psychtoolbox-3/Psychtoolbox-3/blob/master/Psychtoolbox/PsychDemos/FastNoiseDemo.m)`의 `noiseimg` 생성, `MakeTexture`, `DrawTexture`, 필터 설정 부분 | MATLAB 배열로 노이즈를 만든 뒤 텍스처로 화면에 그리는 흐름을 보여 줍니다. 이 예제는 프레임마다 텍스처를 만드는 빠른 노이즈 시연이므로, 정지 사각형 과제에 그대로 옮기기보다 배열·텍스처가 필요한 경우에만 참고하세요. |
+| 원형 aperture와 알파 | 공식 `PsychDemos/[FastMaskedNoiseDemo.m](https://github.com/Psychtoolbox-3/Psychtoolbox-3/blob/master/Psychtoolbox/PsychDemos/FastMaskedNoiseDemo.m)`의 오프스크린 aperture, `FillOval`, 알파 채널, `BlendFunction`, `DrawTexture` 부분 | 노이즈 텍스처 위에 투명한 원형 창을 겹쳐 둥근 영역만 보이게 하는 고급 방법입니다. 경계가 매끈하거나 프레임별로 계속 바뀌는 자극에 유용하지만, 초보자용 첫 구현에는 구성 요소가 많습니다. |
 | 표시 시점과 버퍼 | [Screen-Flip 문서](https://psychtoolbox.org/docs/Screen-Flip)의 수직 재주사 동기화 및 `dontclear` 설명 | 그려 둔 자극을 표시하는 시점이 화면 재생과 어떻게 연결되는지 확인합니다. `dontclear=1`은 다음 Flip 후에도 버퍼 내용을 유지할 때 쓰는 옵션이지 모든 과제에 필요한 값은 아닙니다. |
 | 화면에서 이미지 얻기 | [Screen-GetImage 문서](https://psychtoolbox.org/docs/Screen-GetImage)의 `rect`, `bufferName`, 기본 RGB 결과 설명 | 화면 또는 지정 영역에서 이미지 배열을 읽어옵니다. 캡처 사각형은 창 내부에 완전히 들어와야 하며, 기본적으로 화면에 표시되는 front buffer를 읽습니다. |
 
+두 공식 데모는 서로 다른 수준으로 읽어야 합니다. `HelloShapesDemo.m`는 과제의 기본 블록 흐름을 이해하는 데 적합합니다. 창 열기, 도형 그리기, `Flip`, 대기/종료 순서를 확인하되 `PsychDefaultSetup(2)`와 normalized 0–1 색상은 이 과제의 `PsychDefaultSetup(1)` 및 0–255 색상과는 달라 그대로 베끼지 않습니다. `FastMaskedNoiseDemo.m`는 노이즈를 매 프레임 생성하고 원형 aperture로 마스킹하는 데 적합합니다. 여기서 배울 것은 오프스크린 `FillOval`/알파 채널과 `DrawTexture`의 역할이며, 이 과제의 1회 정지 자극과는 목적이 다릅니다. 따라서 동적 자극이 명시적으로 요구될 때만 텍스처·알파 구조를 늘리고, 현재 과제는 행렬로 작은 사각형을 그리는 단순 구현을 우선합니다.
+
 저장 명령 자체는 MATLAB `imwrite`에 해당합니다. PTB 문서의 `GetImage`는 캡처 배열을 돌려줄 뿐 파일 포맷이나 제출 규칙을 정하지 않습니다. `Flip`을 먼저 하고 이미지가 실제로 표시된 뒤 캡처할지, 백버퍼를 읽을지 목적에 맞게 판단하세요.
+
+## 3A. 요구사항별 학습·적응 비교표
+
+아래 표는 과제 문구와 기존 코드를 연결합니다. 코드 예시는 참고 자료이며, 값의 확정 여부와 대안은 위 [섹션 1](#1-과제에서-확인된-내용과-아직-정해지지-않은-내용) 및 [섹션 2](#2-모호한-표현을-어떻게-해석할까)에 따릅니다.
+
+| 요구사항/판단점 | Windows 스켈레톤의 관련 패턴 | 학습용 Windows 예시 | Mac 예시 | 공식 PTB 데모/문서 | 학습자에게 추천할 적응 | 왜 이 적응이 맞는가 |
+|---|---|---|---|---|---|---|
+| 과제 문구의 세 조건: 흰 배경의 검은 사각형, 원형 전체 모양, 사진 저장 | 과제 문구 L1–3; 실행 흐름 TODO 1–5는 각각 L63–91, L102–135, L138–170, L173–198 | 핵심 요약 L9–17과 단일 정지 자극 구현 L98–162 | 과제 문구 L1–3과 동일한 구현 흐름 L67–139 | `HelloShapesDemo.m`: 기본 창/도형/`Flip`; `Screen-FillRect`/`FillOval`; `Screen-GetImage` | 세 문구를 독립 확인 항목으로 분리하고, 예시 파라미터를 과제 확정값으로 간주하지 않습니다. | 과제 문구와 예시 선택을 분리해야 확인된 조건과 추론을 구술로 정확히 설명할 수 있기 때문입니다. |
+| 초기화와 안전 종료 | 창·키 초기화 L15–61, `try/catch` L38 및 L206–212 | 랜덤 시드와 `try/catch` L28–39, 안전 복구 L190–197 | Mac 호환 설정과 `try/catch` L13–39, L157–163 | 공식 데모의 `try/catch`와 `sca` 종료 패턴 | 시작은 기존 보일러플레이트를 재사용하고, ESC 및 오류 시 창/키 제한/커서 복구를 유지합니다. | 초기화 누락은 화면 고정과 키 입력 잔류를 만들 수 있어 재현성과 안전성을 위해 필수입니다. |
+| 화면 중앙과 캡처 좌표 | `RectCenter`와 정수 반올림 L57–61; TODO 1 힌트 L73–84 | `RectCenter`/반올림 L58–61과 캡처 계산 L73–83 | 창 모드/전체 화면 분기 L49–65와 캡처 계산 L75–82 | `Screen-GetImage`의 `rect`와 화면 범위; `HelloShapesDemo.m`의 `Rect` 좌표 | 중심과 자극 크기를 변수로 계산하고, `captureRect`가 실제 창 범위 안에 들어오는지 직접 검사합니다. | 픽셀 좌표를 하드코딩하면 해상도와 창 모드에 따라 자극이 어긋나므로 창 크기에서 계산하는 것이 단순하고 이식성이 높습니다. |
+| 원형 격자 알고리즘 | TODO 2의 이중 반복문과 거리 제곱 힌트 L102–135 | 완료된 이중 반복문 L109–141 | 완료된 이중 반복문 L100–121 | `HelloShapesDemo.m`의 `FillRect`/`FillOval`; `Screen-FillRect` | 우선 셀 중심 기준 거리 제곱을 사용합니다. 경계 규칙과 대안은 handout 확인 후 결정합니다. | 현재 과제는 1회 정지 자극이므로 이중 반복문이 읽기 쉽고 중간 변수를 구술로 검증할 수 있습니다. 일괄 행렬은 매 프레임 성능이 필요할 때만 선택합니다. |
+| 배경과 원 바깥 | 회색 배경과 스켈레톤 TODO 2 설명 L99–100 | 회색 초기화 L101와 원 바깥 유지 L139 | 회색 배경 L96 | 공식 데모의 gray 배경과 `FillRect` 예제 | 기본은 과제 문구의 흰 배경을 유지하되 원 바깥 회색을 예시로 사용할지는 확인 후 결정합니다. | 회색은 원형 경계를 보거나 선명하게 하는 통제 요소이지만 확정 과제 요구가 아니므로 무단으로 요구사항으로 포장하지 않습니다. |
+| 검정/흰 무작위화 | TODO 1의 `blackProb=0.5` 힌트 L68–69, TODO 2의 `rand` 힌트 L124–130 | 셀별 `rng('shuffle')`, seed 보관 L28–29, 50:50 생성 L127–137 | 셀별 셔플과 seed 보관 L22–24, L112–118 | `FastMaskedNoiseDemo.m`의 MATLAB 난수 배열과 독립 노이즈 생성은 패턴 변경이 필요할 때 참고 | 단순 구현은 격자 셀별 독립 난수를 사용하고 seed를 기록합니다. 정확한 검정 개수가 필요하면 위치 셔플로 바꿉니다. | 격자 셀별 난수는 설명과 디버깅이 쉽지만 검정 비율은 표본 변동이 있고, 고정 개수는 위치 셔플이 더 직접적인 통제입니다. |
+| 화면 제시와 캡처 순서 | TODO 3의 `Flip` → `GetImage` 힌트 L140–152 | 완료된 `Flip`, `GetImage` 순서 L143–154 | 완료된 `Flip`, `GetImage` 순서 L123–127 | `Screen-Flip`과 `Screen-GetImage` 공식 문서 | 백버퍼에 그린 뒤 `Flip`하고 실제 표시 영역을 캡처합니다. | 이 순서가 지켜져야 저장 영상이 빈 회색 화면이 아니라 실제 자극을 담기 때문입니다. |
+| 캡처 범위와 저장 포맷 | TODO 1의 crop 힌트 L70–81, TODO 4의 PNG 힌트 L156–168 | 480×480 예시 캡처와 PNG 저장 L152–162 | 480×480 예시 캡처와 PNG 저장 L126–133 | `Screen-GetImage`의 `rect`; MATLAB `imwrite`는 PTB가 아니라 MATLAB 저장 명령 | 먼저 제출 범위와 포맷을 확인하고, 확정되지 않으면 자극만 포함한 정사각형 PNG를 추론 선택으로 사용합니다. | PNG는 무손실 저장으로 흑백 경계를 보존하고 타임스탬프는 덮어쓰기를 막지만, 전체 화면 제출 요구가 확인되면 crop 선택을 바꿉니다. |
+| 육안 확인과 키 종료 | TODO 5 힌트 L173–198과 안전 해제 L201–212 | 안내 문구 후 KbCheck 대기 L164–188 | 안내 문구 후 KbCheck 대기 L135–154 | `HelloShapesDemo.m`의 `KbStrokeWait`는 대기만 참고; 기존 코드는 `KbCheck` 패턴을 유지 | 제출 요구가 단일 이미지라면 키 대기만 로컬 확인용으로 두고 실험 trial 구조를 추가하지 않습니다. | 과제에 participant response가 없으면 불필요한 시행화가 confound와 복잡도를 늘리기 때문입니다. |
+| 매끄러운 원형 aperture 대안 | 스켈레톤에는 없음; TODO 2는 격자 중심으로 원을 근사 | 라인별 대안으로 알파 aperture와 일괄 FillRect 비교 L103–108 | 격자 중심 구현만 사용 | `FastMaskedNoiseDemo.m`의 offscreen aperture, `FillOval`, alpha, `BlendFunction`, `DrawTexture` | 과제상 매끄러운 원이 확정되거나 실제 노이즈 자극이 요구되면 aperture를 평가합니다. | aperture는 원형 경계를 부드럽게 하고 동적 노이즈에 맞지만 알파 버퍼와 텍스처 수명 관리가 많아 첫 구현의 단순성은 떨어집니다. |
 
 ## 4. 구현 방법 비교
 

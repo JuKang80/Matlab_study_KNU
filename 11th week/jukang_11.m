@@ -4,7 +4,7 @@ close all;
 sca;
 
 rng('shuffle');
-seedInfo = rng; 
+seedInfo = rng; % 자극 재현성을 위해 난수 생성기 상태(시드) 기록
 
 % OS별 환경 설정 (Intel Mac 개발용 / Windows 제출·실행용)
 if ismac && strcmp(computer('arch'), 'maci64')
@@ -103,6 +103,11 @@ try
     savePath  = fullfile(saveFolder, fileName);
     imwrite(imgArray, savePath);
 
+    % 실험 재현성을 위해 PNG 이미지와 동일한 타임스탬프로 난수 시드 및 자극 파라미터(반올림된 actualSize 포함)를 .mat에 함께 저장
+    metaFileName = sprintf('masking_stim_%s.mat', timeStamp);
+    metaSavePath = fullfile(saveFolder, metaFileName);
+    save(metaSavePath, 'seedInfo', 'stimulusSize', 'actualSize', 'cellSize', 'numCells', 'blackProbability', 'fileName');
+
     infoText = sprintf('Saved: %s | Press SPACE or ESC to exit', fileName);
     textY    = screenHeight - 40; % 화면 하단 잘림 방지
     DrawFormattedText(window, infoText, 'center', textY, white);
@@ -123,7 +128,7 @@ try
     Priority(0); % OS 프로세스 우선순위를 기본값(0)으로 원복하는 안전장치
     ShowCursor; 
     sca;
-    fprintf('Masking 자극 저장 완료\n'); % 굳이 어디에 저장했고 시드가 뭔지 언급하지 않아도 될것 같다. 
+    fprintf('Masking 자극(PNG) 및 메타데이터(.mat) 저장 완료\n'); % 상세 경로와 시드 값은 .mat 파일에 기록했으므로 콘솔 출력은 간결하게 유지
 catch info
     Priority(0); % OS 프로세스 우선순위를 기본값(0)으로 원복하는 안전장치
     RestrictKeysForKbCheck([]);

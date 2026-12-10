@@ -62,28 +62,23 @@ try
 
     %% [Part 2] Masking 자극 파라미터, 저장 폴더 및 키 설정
     % =====================================================================
-    % TODO 1: 자극 크기·격자 파라미터, 캡처 영역(captureRect), 저장 폴더(images) 설정
+    % TODO 1: 자극 크기·격자 파라미터, 저장 폴더(images) 설정
     %
     % [Why — 왜 이렇게 설계하는가?]
-    %   1. stimSize가 cellSize로 나누어떨어져야(예: 400 / 8 = 50칸) 좌우/상하 대칭 원이 됩니다.
-    %   2. blackProb = 0.5로 두어야 흰색과 검은색 비율이 균등해 밝기 편향이 없는 Masking이 됩니다.
-    %   3. captureRect는 원 반지름(radius)에 여백(padding)을 더한 정사각형으로 잡아
-    %      전체 모니터가 아닌 자극 부분만 깔끔하게 저장합니다.
+    %   1. stimulusSize가 cellSize로 나누어떨어져야(예: 400 / 8 = 50칸) 좌우/상하 대칭 원이 됩니다.
+    %   2. blackProbability = 0.5로 두어야 흰색과 검은색 비율이 균등해 밝기 편향이 없는 Masking이 됩니다.
+    %   3. gridLeft, gridTop을 화면 중심에서 radius만큼 빼서 잡아야 격자가 정중앙에 대칭 배치됩니다.
     %
     % [구현 힌트]
-    %   stimSize    = 400;
-    %   cellSize    = 8;
-    %   radius      = stimSize / 2;
-    %   blackProb   = 0.5;
-    %   padding     = 40;
-    %   captureHalf = radius + padding;
-    %   captureRect = round([centerX - captureHalf, centerY - captureHalf, ...
-    %                        centerX + captureHalf, centerY + captureHalf]);
-    %   gridLeft    = centerX - radius;
-    %   gridTop     = centerY - radius;
-    %   numCells    = stimSize / cellSize;
+    %   stimulusSize     = 400;
+    %   cellSize         = 8;
+    %   radius           = stimulusSize / 2;
+    %   blackProbability = 0.5;
+    %   gridLeft         = centerX - radius;
+    %   gridTop          = centerY - radius;
+    %   numCells         = stimulusSize / cellSize;
     %
-    %   saveFolder  = fullfile(pwd, 'images');
+    %   saveFolder       = fullfile(pwd, 'images');
     %   if ~isfolder(saveFolder)
     %       mkdir(saveFolder);
     %   end
@@ -112,15 +107,15 @@ try
     %   좌상단 좌표와 셀 중심 좌표를 행렬로 계산한다.
     %   cellCenterX와 cellCenterY로 원 내부 logical mask를 계산한다.
     %   mask에 해당하는 [x1; y1; x2; y2] 좌표를 4xN rects로 구성한다.
-    %   내부 셀마다 흰색을 기본값으로 두고 rand와 blackProb로 검은 셀을 정한다.
+    %   내부 셀마다 흰색을 기본값으로 두고 rand와 blackProbability로 검은 셀을 정한다.
     %   같은 mask 순서의 색상값을 3xN colors로 구성한 뒤 FillRect를 한 번 호출한다.
     % =====================================================================
     % >>> 여기에 TODO 2 코드를 직접 작성하세요 <<<
 
 
-    %% [Part 4] 화면 제시(Flip) -> 캡처(GetImage) -> PNG 저장(imwrite)
+    %% [Part 4] 화면 제시(Flip) -> PTB 창 전체 캡처(GetImage) -> PNG 저장(imwrite)
     % =====================================================================
-    % TODO 3: 화면에 자극을 띄운 뒤(Flip) 자극 영역(captureRect)을 이미지 행렬로 캡처
+    % TODO 3: 화면에 자극을 띄운 뒤(Flip) PTB 창 전체 화면을 이미지 행렬로 캡처
     %
     % [Why — 왜 반드시 Flip '이후'에 GetImage를 호출하고, dontclear=1을 쓰는가?]
     %   - Screen('FillRect')는 보이지 않는 백버퍼에 그림을 그립니다.
@@ -128,10 +123,11 @@ try
     %     Flip 전에 호출하면 자극이 없는 빈 회색 화면이 캡처됩니다.
     %   - 네 번째 인자 dontclear=1을 주어야 Flip 이후에도 백버퍼의 자극이 지워지지 않아,
     %     아래 TODO 5에서 안내 문구만 덧붙여 다시 Flip할 때 자극이 그대로 유지됩니다.
+    %   - rect 인자를 생략하면 회색 배경을 포함한 PTB 창 전체가 캡처됩니다.
     %
     % [구현 힌트]
     %   Screen('Flip', window, [], 1);
-    %   imgArray = Screen('GetImage', window, captureRect);
+    %   imgArray = Screen('GetImage', window);
     % =====================================================================
     % >>> 여기에 TODO 3 코드를 직접 작성하세요 <<<
 
@@ -155,7 +151,7 @@ try
 
     %% [Part 5] 자극 육안 확인 대기 및 안전 종료
     % =====================================================================
-    % TODO 5: 저장 완료 안내 문구를 자극 아래에 띄우고, SPACE 또는 ESC 입력 시 종료
+    % TODO 5: 저장 완료 안내 문구를 창 하단에 띄우고, SPACE 또는 ESC 입력 시 종료
     %
     % [Why — 왜 키 대기를 넣고, 캡처 후에 안내 문구를 띄우는가?]
     %   1. 저장 직후 바로 sca로 닫히면 자극이 원형으로 잘 만들어졌는지 눈으로 확인할 수 없습니다.
@@ -164,7 +160,7 @@ try
     %
     % [구현 힌트]
     %   infoText = sprintf('Saved: %s | Press SPACE or ESC to exit', fileName);
-    %   textY    = min(captureRect(4) + 30, screenHeight - 40);
+    %   textY    = screenHeight - 40;
     %   DrawFormattedText(window, infoText, 'center', textY, white);
     %   Screen('Flip', window);
     %

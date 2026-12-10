@@ -59,27 +59,22 @@ try
     Priority(MaxPriority(window));
 
     screenHeight = windowRect(4);
+    screenWidth  = windowRect(3);
     [centerX, centerY] = RectCenter(windowRect);
-    % [Why] 정수 픽셀 정렬로 사각형 경계 번짐과 GetImage 영역 오차 방지
+    % [Why] 정수 픽셀 정렬로 사각형 격자 경계 번짐과 좌표 오차 방지
     centerX = round(centerX);
     centerY = round(centerY);
 
     %% [Part 2] Masking 자극 파라미터, 저장 폴더 및 키 설정
-    % [Why] stimSize(400)가 cellSize(8)의 정수배(50x50 격자)여야 좌우/상하 대칭 원형 격자가 완성됩니다.
-    stimSize  = 400;          % 원형 자극 지름(픽셀)
-    cellSize  = 8;            % 개별 흑백 사각형 한 변 크기(픽셀)
-    radius    = stimSize / 2; % 원 반지름(200픽셀)
-    blackProb = 0.5;          % [Why] 흰/검 50:50 균등 비율로 밝기 편향 없는 Masking 자극 구성
-    padding   = 40;           % [Why] 참고 이미지처럼 원 바깥에 적당한 회색 정사각형 여백 확보
-
-    % [Why] 전체 창(1280x800)이 아니라 자극 정사각형 영역(480x480)만 깔끔하게 캡처하기 위한 좌표
-    captureHalf = radius + padding;
-    captureRect = round([centerX - captureHalf, centerY - captureHalf, ...
-                         centerX + captureHalf, centerY + captureHalf]);
+    % [Why] stimulusSize(400)가 cellSize(8)의 정수배(50x50 격자)여야 좌우/상하 대칭 원형 격자가 완성됩니다.
+    stimulusSize     = 400;              % 원형 자극 지름(픽셀)
+    cellSize         = 8;                % 개별 흑백 사각형 한 변 크기(픽셀)
+    radius           = stimulusSize / 2; % 원 반지름(200픽셀)
+    blackProbability = 0.5;              % [Why] 흰/검 50:50 균등 비율로 밝기 편향 없는 Masking 자극 구성
 
     gridLeft = centerX - radius;
     gridTop  = centerY - radius;
-    numCells = stimSize / cellSize;
+    numCells = stimulusSize / cellSize;
 
     % [Why] 생성된 이미지를 images 폴더에 분리 저장하고, 폴더가 없을 때 에러 방지
     saveFolder = fullfile(pwd, 'images');
@@ -109,16 +104,16 @@ try
 
     % One color column per rect column; the shared mask preserves their correspondence.
     cellColors = white * ones(numCells);
-    blackMask = insideMask & (rand(numCells) < blackProb);
+    blackMask = insideMask & (rand(numCells) < blackProbability);
     cellColors(blackMask) = black;
     colors = repmat(cellColors(insideMask)', 3, 1);
     Screen('FillRect', window, colors, rects);
 
-    %% [Part 4] 화면 제시(Flip) -> 자극 영역 캡처(GetImage) -> PNG 저장(imwrite)
+    %% [Part 4] 화면 제시(Flip) -> PTB 창 전체 캡처(GetImage) -> PNG 저장(imwrite)
     % [Why] 반드시 Flip 이후에 GetImage를 호출해야 실제 그려진 자극이 캡처됩니다.
     %       또한 dontclear=1을 지정해야 Flip 후에도 백버퍼에 자극이 유지되어 아래 안내 문구 추가 시 사라지지 않습니다.
     Screen('Flip', window, [], 1);
-    imgArray = Screen('GetImage', window, captureRect);
+    imgArray = Screen('GetImage', window);
 
     % [Why] 고대비 흑백 경계 손실을 막기 위해 무손실 PNG를 사용하며, 타임스탬프로 덮어쓰기를 방지합니다.
     timeStamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
@@ -126,9 +121,9 @@ try
     savePath  = fullfile(saveFolder, fileName);
     imwrite(imgArray, savePath);
 
-    % [Why] 캡처가 끝난 뒤 자극 아래(캡처 영역 밖)에 저장 완료 안내를 띄워 육안 확인 후 종료할 수 있게 합니다.
+    % [Why] 캡처가 끝난 뒤 창 하단에 저장 완료 안내를 띄워 육안 확인 후 종료할 수 있게 합니다.
     infoText = sprintf('Saved: %s | Press SPACE or ESC to exit', fileName);
-    textY    = min(captureRect(4) + 30, screenHeight - 40);
+    textY    = screenHeight - 40;
     DrawFormattedText(window, infoText, 'center', textY, white);
     Screen('Flip', window);
 

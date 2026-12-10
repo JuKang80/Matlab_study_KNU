@@ -37,6 +37,9 @@ try
     gray         = white / 2;   
 
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect); 
+    Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+    Screen('TextSize', window, 24);
+    HideCursor;
 
     screenHeight = windowRect(4); % 화면 세로 
     screenWidth = windowRect(3); % 화면 가로
@@ -46,14 +49,14 @@ try
 
     % Masking 자극에 대한 값 설정 
 
-    simulusSize = 400; % 마스킹 원의 지름 길이 
+    stimulusSize = 400; % 마스킹 원의 지름 길이 
     cellSize = 8; % 개별 흑백 사각형 한 칸의 가로 길이. 4로 설정하면 더 촘촘하게 나온다. 
-    radius = simulusSize / 2; % 마스킹 원 반지름 
+    radius = stimulusSize / 2; % 마스킹 원 반지름 
     blackProbability = 0.5; 
 
     gridLeft = centerX - radius; 
     gridTop = centerY - radius; 
-    numCells = simulusSize / cellSize; % 400/8 = 50칸 (가로 50칸 X 세로 50칸)
+    numCells = stimulusSize / cellSize; % 400/8 = 50칸 (가로 50칸 X 세로 50칸)
 
     saveFolder = fullfile(pwd, 'images');
     if ~isfolder(saveFolder)
@@ -67,7 +70,7 @@ try
 
     Screen('FillRect', window, gray);
 
-    [cellCos], cellRows] = meshgrid(1:numCells, 1:numCells);
+    [cellCols, cellRows] = meshgrid(1:numCells, 1:numCells);
     x1 = gridLeft + (cellCols - 1) * cellSize;
     y1 = gridTop + (cellRows - 1) * cellSize;
     cellCenterX = x1 + cellSize / 2; 
@@ -76,10 +79,10 @@ try
 
     cellX1 = x1(insideMask);
     cellY1 = y1(insideMask); 
-    rects = [cellX1(:)',  cellY1(:)'; cellX1(:)' + cellSize; cellY1(:)' + cellSize];
+    rects = [cellX1(:)'; cellY1(:)'; cellX1(:)' + cellSize; cellY1(:)' + cellSize];
 
     cellColors = white * ones(numCells);
-    blackMask = insideMask & (rand(numCells) < blackProb);
+    blackMask = insideMask & (rand(numCells) < blackProbability);
     cellColors(blackMask) = black;
     colors = repmat(cellColors(insideMask)', 3, 1);
     Screen('FillRect', window, colors, rects);
@@ -88,6 +91,11 @@ try
     % 즉, flip 이후 백버퍼에 지워지지 않고 남아있다. 
 
     imgArray = Screen('GetImage', window);
+
+    timeStamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+    fileName  = sprintf('masking_stim_%s.png', timeStamp);
+    savePath  = fullfile(saveFolder, fileName);
+    imwrite(imgArray, savePath);
 
     infoText = sprintf('Saved: %s | Press SPACE or ESC to exit', fileName);
     textY    = screenHeight - 40; % 화면 하단 잘림 방지
@@ -106,11 +114,12 @@ try
 
 
     % 마지막 종료 부분에 대한 처리 
+    Priority(0); % OS 프로세스 우선순위를 기본값(0)으로 원복하는 안전장치
     ShowCursor; 
     sca;
-    fprintf('Masking 자극 저장 완료'); % 굳이 어디에 저장했고 시드가 뭔지 언급하지 않아도 될것 같다. 
+    fprintf('Masking 자극 저장 완료\n'); % 굳이 어디에 저장했고 시드가 뭔지 언급하지 않아도 될것 같다. 
 catch info
-    Priority(0); % 이건 왜 존재하는거지? 
+    Priority(0); % OS 프로세스 우선순위를 기본값(0)으로 원복하는 안전장치
     RestrictKeysForKbCheck([]);
     ShowCursor;
     sca;

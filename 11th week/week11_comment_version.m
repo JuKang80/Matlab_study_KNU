@@ -6,9 +6,9 @@
 % =========================================================================
 %
 % =========================================================================
-% [11주차 과제 — 초보자용 TMI 완전 해설판 (11_jukang.m 100% 코드 동기화)]
+% [11주차 과제 — 초보자용 TMI 완전 해설판 (jukang_11.m 100% 코드 동기화)]
 %
-% * 이 파일의 실행 코드는 최종 확정된 `11th week/11_jukang.m`과 한 글자도 빠짐없이
+% * 이 파일의 실행 코드는 최종 확정된 `11th week/jukang_11.m`과 한 글자도 빠짐없이
 %   100% 동일합니다. (주석만 초보자 눈높이에 맞춰 극도로 상세하게 확장한 학습용 버전)
 %
 % * 이 파일을 읽는 법:
@@ -26,13 +26,14 @@
 %      ↓
 %   [Part 2] PTB 창 열기 + 알파 블렌딩·글자 크기·커서 숨김 + 화면 중앙 좌표 계산
 %      ↓
-%   [Part 3] 원형 Masking 치수(400px, 8px, 50%) + images 폴더 + SPACE/ESC 키 준비
+%   [Part 3] 원형 Masking 치수(400px, 8px, 50% + 격자 칸 수·실제 지름 계산) + images 폴더 + SPACE/ESC 키 준비
 %      ↓
 %   [Part 4] ★핵심★ 50x50 격자 행렬 -> 원형 logical mask(1,976칸) -> 4xN rects & 3xN colors
 %            -> 단 1번의 Screen('FillRect') 호출로 원형 Masking 일괄 그리기
 %      ↓
 %   [Part 5] Screen('Flip', ..., 1)로 화면 출력(백버퍼 유지) -> Screen('GetImage') 전체 창 캡처
-%            -> imwrite로 무손실 PNG 저장 -> 캡처 후 하단 안내 문구 표시 & 재 Flip
+%            -> imwrite로 무손실 PNG 저장 + save로 재현용 .mat 메타데이터 저장
+%            -> 캡처 후 하단 안내 문구 표시 & 재 Flip
 %      ↓
 %   [Part 6] SPACE/ESC 키 대기 -> 커서·우선순위·창 안전 종료 (에러 시 catch에서 동일 복구)
 % =========================================================================
@@ -45,8 +46,8 @@
 %   - 초기화 4종(clear/clc/close all/sca): 레포 `boilerplate/Boilerplate_CrossOS.m`,
 %     `9th week/week_9th.m`, `10th week/week10_Jukang.m`에서 매주 반복 사용하는 표준 패턴
 %   - 난수 초기화(rng('shuffle'), seedInfo = rng): `10th week/week10_Jukang.m` 및
-%     작성자 본인의 `11_jukang.m` 패턴
-%   - OS 3분기(Intel Mac / Windows / fallback): `11_jukang.m` 전용 크로스-OS 분기
+%     작성자 본인의 `jukang_11.m` 패턴
+%   - OS 3분기(Intel Mac / Windows / fallback): `jukang_11.m` 전용 크로스-OS 분기
 %     (`boilerplate/Boilerplate_IntelMac.m` + `Boilerplate_Windows.m` 통합)
 %   - PsychDefaultSetup(1): PTB 공식 `PsychOneliners/PsychDefaultSetup.m`
 
@@ -77,13 +78,16 @@ sca;
 %             이 줄이 없으면 프로그램을 몇 번을 다시 실행해도 똑같은 흑백 사각형 패턴만 반복 생성됩니다.
 rng('shuffle');
 
-% [역할] 방금 `'shuffle'`로 설정된 난수 생성기의 상태(알고리즘 종류, 시드 번호 `seedInfo.Seed` 등)를
-%        구조체(struct) 변수 `seedInfo`에 저장해 둡니다.
-% [인자 해설] 인자 없이 `rng`만 호출하면 "현재 난수 설정을 읽어 반환"합니다.
-% [왜 / 빼면?] 나중에 논문/보고서나 디버깅에서 "방금 만든 그 랜덤 패턴을 100% 똑같이 다시 재현"하고 싶을 때
-%             `rng(seedInfo.Seed)`로 복원할 수 있습니다. (코드 안에서 직접 출력하진 않지만
-%             작업공간에 남겨 두어 원할 때 확인할 수 있도록 작성자가 유지한 변수입니다.)
-seedInfo = rng; 
+% [역할] 방금 `'shuffle'`로 설정된 난수 생성기의 전체 상태(알고리즘 `Type`, 시드 번호 `Seed`,
+%        내부 상태 배열 `State`)를 구조체(struct) 변수 `seedInfo`에 기록해 둡니다.
+% [인자 해설] 인자 없이 `rng`만 호출하면 "현재 난수 생성기 상태 스냅샷"을 구조체로 반환합니다.
+% [왜 / 빼면?]
+%   - 이 변수는 [Part 5]의 `save(metaSavePath, 'seedInfo', ...)`를 통해 PNG 이미지와 같은 타임스탬프의
+%     `.mat` 메타데이터 파일에 실제로 함께 저장됩니다!
+%   - 나중에 논문·보고서 검증이나 디버깅에서 "방금 저장한 PNG와 픽셀 하나 안 틀리고 100% 똑같은
+%     랜덤 패턴을 다시 만들고 싶다"면, `.mat` 파일에서 불러온 `seedInfo`를 `rng(seedInfo)`로 복원하면 됩니다.
+%   - 이 줄을 빼면 [Part 5]의 `save(..., 'seedInfo', ...)` 실행 시 변수가 없어 에러가 발생합니다.
+seedInfo = rng; % 자극 재현성을 위해 난수 생성기 상태(시드) 기록
 
 % -------------------------------------------------------------------------
 % OS별 환경 설정 (Intel Mac 개발용 / Windows 제출·실행용)
@@ -283,40 +287,74 @@ try
 % [Part 3] Masking 자극 치수, 이미지 저장 폴더, 종료 키 설정
 % =========================================================================
 % [출처]
-%   - 파라미터 변수명(`stimulusSize`, `cellSize`, `radius`, `blackProbability`) 및 키 설정:
-%     작성자 본인 코드(`11_jukang.m`, `9th week/week_9th.m`, `10th week/week10_Jukang.m`)
+%   - 파라미터 변수명(`stimulusSize`, `cellSize`, `blackProbability`, `numCells`, `actualSize`, `radius`) 및 키 설정:
+%     작성자 본인 코드(`jukang_11.m`, `9th week/week_9th.m`, `10th week/week10_Jukang.m`)
 
-    % [역할] 원형 Masking 자극 전체의 지름(단위: 픽셀).
+    % [역할] 원형 Masking 자극 전체의 **목표** 지름(단위: 픽셀).
     % [왜 400인가?] 1280x800 창과 1920x1080 전체 화면 양쪽 모두에서 중앙에 넉넉히 들어오면서,
     %              아래 `cellSize = 8`로 딱 나누어떨어지는(`400 / 8 = 50`) 깔끔한 크기입니다.
-    stimulusSize = 400; % 마스킹 원의 지름 길이 
+    % [참고] 아래 [옵션 1]처럼 반올림 방식을 쓰면 나누어떨어지지 않는 값(예: `cellSize = 9`)일 때
+    %        실제 그려지는 지름은 `actualSize`가 되므로, 이 변수는 "사용자가 원한 목표 지름" 역할을 합니다.
+    stimulusSize = 400; % 목표 마스킹 원의 지름 길이
 
     % [역할] 원 안을 채우는 작은 흑백 정사각형 1칸의 가로=세로 길이(단위: 픽셀).
-    % [중요 제약!] `stimulusSize`가 `cellSize`로 **정확히 나누어떨어져야** 합니다 (`mod(400, 8) == 0`).
-    %             만약 `cellSize = 9`처럼 나누어떨어지지 않으면 `numCells = 44.444...`가 되어
-    %             `1:numCells`가 `1:44`로 잘리고, 오른쪽·아래쪽에 빈 틈이 생겨 좌우/상하 대칭이 깨집니다!
     % [조절 팁] `4`로 줄이면 100x100 격자로 더 촘촘한 노이즈가 되고, `10`으로 늘리면 40x40으로 굵어집니다.
-    cellSize = 8; % 개별 흑백 사각형 한 칸의 가로 길이. 4로 설정하면 더 촘촘하게 나온다. 
-
-    % [역할] 원형 Masking의 반지름(`400 / 2 = 200 px`).
-    % [왜?] 원의 방정식 `(x - centerX)^2 + (y - centerY)^2 <= radius^2`에서 안/밖 판정 기준으로 씁니다.
-    radius = stimulusSize / 2; % 마스킹 원 반지름 
+    % [주의] `stimulusSize`가 `cellSize`로 나누어떨어지지 않는 값(예: `400 / 9 = 44.444...`)을 넣으면
+    %        정수 칸을 맞춰야 하므로, 바로 아래의 [옵션 1](자동 반올림) 또는 [옵션 2](엄격 오류 검사)로 처리합니다.
+    cellSize = 8; % 개별 흑백 사각형 한 칸의 가로 길이. 4로 설정하면 더 촘촘하게 나온다.
 
     % [역할] 원 안쪽의 각 정사각형 칸이 검은색(`black`)으로 칠해질 확률 (범위: `0.0 ~ 1.0`).
     % [왜 0.5인가?] `0.5`(50%)로 두면 흰 칸과 검은 칸의 기대 비율이 50:50이 되어,
     %              전체 자극이 지나치게 밝거나 어둡게 치우치지 않는 표준 이진 노이즈(Binary Noise)가 됩니다.
-    blackProbability = 0.5; 
+    blackProbability = 0.5;
 
-    % [역할] 원이 꼭 맞게 들어가는 `400 x 400` 정사각형 모눈종이(격자)의 **왼쪽 상단 모서리 좌표** 계산.
-    % [계산 예] `centerX = 640, centerY = 400, radius = 200`이라면:
-    %           - `gridLeft = 640 - 200 = 440` (격자의 가장 왼쪽 X)
-    %           - `gridTop  = 400 - 200 = 200` (격자의 가장 위쪽 Y)
-    %           - 따라서 격자 전체 범위는 X: `440 ~ 840`, Y: `200 ~ 600` (정확히 화면 정중앙 대칭!)
-    gridLeft = centerX - radius; 
-    gridTop = centerY - radius; 
+    % ---------------------------------------------------------------------
+    % 3-0. 격자 칸 수 및 실제 자극 크기 계산: [옵션 1] vs [옵션 2] 상세 해설
+    % ---------------------------------------------------------------------
+    % [문제 상황] 만약 `stimulusSize = 400`, `cellSize = 9`처럼 나누어떨어지지 않는 값을 쓰면
+    %             `400 / 9 = 44.444...`가 됩니다. 이때 아무 처리 없이 `numCells = stimulusSize / cellSize`와
+    %             `radius = stimulusSize / 2`를 쓰면:
+    %               1) `1:44.444`가 `1:44`로 조용히 잘려 실제로는 `44 * 9 = 396px`만 그려지는데,
+    %               2) 격자 시작점(`gridLeft = centerX - 200`)은 여전히 400px 기준이라
+    %                  오른쪽·아래쪽에 `4px` 빈 틈이 생겨 **화면 중앙 정렬과 좌우/상하 대칭이 깨집니다!**
+    %
+    % [옵션 1 해설 — `round` + `actualSize` 자동 맞춤 (현재 활성화된 방식)]
+    %   - `round(stimulusSize / cellSize)`: 나눗셈 결과를 **가장 가까운 정수로 반올림**해 정수 칸 수를 보장합니다.
+    %       * 예1 (`400 / 8 = 50.0`): 정확히 `50`칸 (`actualSize = 400px`, 목표와 100% 일치)
+    %       * 예2 (`400 / 9 = 44.44...`): `round` -> `44`칸 (`actualSize = 44 * 9 = 396px`)
+    %   - `actualSize = numCells * cellSize`: 반올림된 정수 칸 수에 정확히 맞는 **실제 자극 지름(px)**을 다시 계산합니다.
+    %   - `radius = actualSize / 2`, `gridLeft = centerX - radius`, `gridTop = centerY - radius`:
+    %     목표 `stimulusSize`가 아니라 **실제 `actualSize`의 절반**을 반지름으로 잡기 때문에,
+    %     격자 전체가 `[centerX - actualSize/2, centerX + actualSize/2]`에 놓여 **항상 완벽한 중앙 정렬과
+    %     상하좌우 대칭이 유지**됩니다! (또한 [Part 5]에서 `stimulusSize`와 `actualSize`를 둘 다 `.mat`에 저장해
+    %     실제 크기를 투명하게 기록합니다.)
+    % [옵션 1] 격자 칸 수 자동 반올림 (정수 칸 수 보장 및 중앙 정렬)
+    % 나누어떨어지지 않으면 실제 자극 지름(actualSize)이 stimulusSize와 약간 달라질 수 있다.
+    numCells = round(stimulusSize / cellSize); % 400/8 = 50칸 (가로 50칸 X 세로 50칸)
+    actualSize = numCells * cellSize; % 반올림된 칸 수에 맞춘 실제 마스킹 지름
+    radius = actualSize / 2; % 실제 마스킹 원 반지름
+    gridLeft = centerX - radius;
+    gridTop = centerY - radius;
 
-    % [역할] 가로/세로 각각 몇 칸의 사각형이 들어가는지 계산 (`400 / 8 = 50`칸 -> 총 `50 x 50 = 2,500`칸).
-    numCells = stimulusSize / cellSize; % 400/8 = 50칸 (가로 50칸 X 세로 50칸)
+    % [옵션 2 해설 — `assert` 기반 인지·정신물리학 실험용 엄격 검사 (필요 시 주석 해제)]
+    %   - `mod(a, b)`: `a`를 `b`로 나눈 **나머지(Modulo)**를 반환합니다.
+    %       * `mod(400, 8)` -> `0` (딱 나누어떨어짐 -> `== 0`이 `true`)
+    %       * `mod(400, 9)` -> `4` (나머지 있음 -> `== 0`이 `false`)
+    %   - `assert(조건식, 메시지형식, 값1, 값2, ...)`: MATLAB의 **"문지기(안전 검증) 함수"**입니다!
+    %       * 1번째 인자 `조건식`이 `true(참)`이면 아무 일도 없이 조용히 통과합니다.
+    %       * `false(거짓)`이면 **즉시 에러를 내며 프로그램을 멈추고**, 2번째 이후 인자를 `sprintf`처럼
+    %         조합한 안내 문구(예: `'stimulusSize(400)는 cellSize(9)의 정수 배여야 합니다.'`)를 출력합니다.
+    %       * (`%d`는 정수(decimal integer)가 들어갈 자리 표시자입니다.)
+    %   - [왜 실제 인지/정신물리학(Psychophysics) 실험에서는 옵션 2를 선호하는가?]
+    %       * 정식 시각 인지실험에서는 자극의 픽셀 크기가 곧 피험자 망막에 맺히는 **시각도(Visual Angle, deg)**와
+    %         공간주파수(Spatial Frequency)를 결정하는 핵심 통제 변인입니다.
+    %       * 옵션 1처럼 `400px`을 넣었는데 조용히 `396px`로 반올림되어 실행되면, 연구자가 모르는 사이에
+    %         논문 방법(Methods)에 적힌 자극 크기와 실제 제시된 자극 크기가 달라지는 교란이 생길 수 있습니다.
+    %       * 따라서 **정확한 물리 크기를 엄격히 통제해야 하는 본 실험**에서는 옵션 2의 주석을 풀어
+    %         잘못된 조합을 실험 시작 전에 즉시 차단(Fail-Fast)하는 것이 안전하며,
+    %         반대로 **다양한 `cellSize`를 빠르게 시험하면서 중앙 정렬을 깨뜨리지 않고 싶을 때**는 옵션 1이 유리합니다.
+    % [옵션 2] 인지실험용 엄격 검사 (정확한 자극 크기 강제가 필요할 때 주석 해제)
+    % assert(mod(stimulusSize, cellSize) == 0, 'stimulusSize(%d)는 cellSize(%d)의 정수 배여야 합니다.', stimulusSize, cellSize);
 
     % ---------------------------------------------------------------------
     % 3-1. 캡처한 PNG 사진을 저장할 `images` 폴더 자동 준비
@@ -409,7 +447,7 @@ try
 %   2. `FillRect(window, colors, rects)` -> 백버퍼 중앙에 원 안 1,976개 흑/백 사각형 덧그림
 %      (colors가 3행 RGB라 알파=1.0 불투명 -> 회색 위를 깔끔하게 덮어씀, 원 바깥은 회색 유지)
 %   3. `Flip(window, [], 1)`             -> 화면 표시 + 백버퍼 내용 유지(`dontclear=1`)
-%   4. `GetImage(window)` + `imwrite`    -> 글자 없는 깨끗한 원형 자극 화면만 캡처·저장
+%   4. `GetImage(window)` + `imwrite` + `save(.mat)` -> 글자 없는 깨끗한 원형 자극 PNG 캡처·저장 및 재현용 메타데이터 저장
 %   5. `DrawFormattedText` + `Flip`      -> 유지된 백버퍼 위에 하단 안내 글자만 얹어 표시
 %
 % [참고: 공식 `FastMaskedNoiseDemo.m`의 알파 Aperture 방식과 무엇이 다른가?]
@@ -417,7 +455,7 @@ try
 %     바깥은 불투명(`alpha=255`)한 회색 오프스크린 창(`OpenOffscreenWindow` + `FillOval`)을
 %     알파 블렌딩으로 덮어씌워 원을 자릅니다. -> 경계가 매끈한 동적(매 프레임 바뀌는) 노이즈에 유리하지만
 %     텍스처 생성/해제와 오프스크린 알파 채널 관리가 복잡합니다.
-%   - 반면 본 코드(`11_jukang.m`)는 알파 구멍을 뚫는 대신 **수학적으로 원 안쪽 셀만 선별(`insideMask`)해
+%   - 반면 본 코드(`jukang_11.m`)는 알파 구멍을 뚫는 대신 **수학적으로 원 안쪽 셀만 선별(`insideMask`)해
 %     `FillRect` 한 번으로 그리는 방식**입니다. 정지 자극 1장을 만들 때 훨씬 짧고 투명하며,
 %     모든 셀의 위치·색이 MATLAB 행렬로 그대로 남아 구술 설명과 검증이 매우 쉽습니다.
 % =========================================================================
@@ -551,13 +589,13 @@ try
 
 
 %% ========================================================================
-% [Part 5] 화면 제시(Flip) -> 전체 창 캡처(GetImage) -> PNG 저장 -> 안내 표시
+% [Part 5] 화면 제시(Flip) -> 전체 창 캡처(GetImage) -> PNG·.mat 저장 -> 안내 표시
 % =========================================================================
 % [출처]
 %   - `Screen('Flip', window, [], 1)` & `Screen('GetImage', window)`:
 %     PTB 공식 `Screen('Flip?')`, `Screen('GetImage?')` 문서
-%   - 전체 PTB 창 캡처(`rect` 생략) + 타임스탬프 무손실 PNG 저장:
-%     `11th week/11_jukang.m` 확정 스펙
+%   - 전체 PTB 창 캡처(`rect` 생략) + 타임스탬프 무손실 PNG 저장 + 재현용 `.mat` 메타데이터 저장:
+%     `11th week/jukang_11.m` 확정 스펙
 
     % [역할] 백버퍼에 그려 둔 원형 Masking 자극을 모니터(전면 버퍼, Front Buffer)로 뒤집어 표시합니다.
     % [인자 해설] `Screen('Flip', windowPtr [, when] [, dontclear])`
@@ -609,6 +647,55 @@ try
     %   - JPG는 손실 압축이라 흑백 사각형 경계에 뿌연 노이즈(압축 아티팩트)가 생깁니다.
     %   - 고대비 흑백 시각 자극은 픽셀 값을 1도 왜곡하지 않는 **무손실 PNG**로 저장하는 것이 실험 표준입니다.
     imwrite(imgArray, savePath);
+
+    % ---------------------------------------------------------------------
+    % 5-1. 자극 재현성(Reproducibility)을 위한 짝꿍 메타데이터(`.mat`) 저장
+    % ---------------------------------------------------------------------
+    % [왜 PNG와 똑같은 `timeStamp`로 `.mat` 파일을 짝지어 저장하는가?]
+    %   - PNG 파일은 "완성된 사진(결과물)"이지만, 사진만 보고는 "어떤 난수 시드(`seedInfo`),
+    %     어떤 `cellSize`·`blackProbability`·실제 지름(`actualSize`)으로 만들었는지" 알 수 없습니다.
+    %   - 방금 PNG에 쓴 **똑같은 `timeStamp` 변수**를 그대로 재사용해 `.mat` 파일명을 만들면:
+    %       * 사진 파일:     `masking_stim_20261210_150512.png`
+    %       * 메타데이터 파일: `masking_stim_20261210_150512.mat`
+    %     처럼 1:1 짝꿍으로 묶여, 실험을 수십 번 돌려도 어느 `.mat`이 어느 `.png`의 레시피인지
+    %     한눈에 찾을 수 있습니다!
+    %   - 주의: 만약 여기서 `datetime('now')`를 한 번 더 부르면 그사이 1초가 넘어가
+    %     `...150512.png`와 `...150513.mat`으로 타임스탬프가 어긋날 수 있으므로 기존 `timeStamp`를 재사용합니다.
+    %
+    % [`.mat` 파일이란?]
+    %   - MATLAB 전용 이진 데이터 파일입니다. CSV(표 텍스트)에는 담기 어려운 `seedInfo` 같은
+    %     구조체(struct)와 숫자/문자열을 자료형·정밀도 손실 없이 그대로 저장하고 `load()`로 복원합니다.
+    %
+    % [인자 해설 — `save(파일경로, '변수명1', '변수명2', ...)`]
+    %   - 1번째 인자 `metaSavePath`: `.mat` 파일을 저장할 전체 경로 (폴더 + 파일명).
+    %   - 2번째~8번째 인자 (저장할 변수 이름을 작은따옴표 문자열로 지정):
+    %       1) `'seedInfo'`        : [Part 1]에서 기록한 난수 생성기 상태 구조체 (`Type`, `Seed`, `State`)
+    %       2) `'stimulusSize'`    : 사용자가 설정한 목표 원 지름 (예: `400` px)
+    %       3) `'actualSize'`      : [옵션 1] 반올림 후 실제로 그려진 지름 (`numCells * cellSize`, 예: `400` px)
+    %       4) `'cellSize'`        : 흑백 사각형 한 칸의 크기 (예: `8` px)
+    %       5) `'numCells'`        : 가로/세로 정수 격자 칸 수 (예: `50`칸)
+    %       6) `'blackProbability'`: 각 칸이 검은색이 될 확률 (예: `0.5`)
+    %       7) `'fileName'`        : 짝이 되는 PNG 파일명 문자열 (예: `'masking_stim_20261210_150512.png'`)
+    %                                -> `.mat` 파일만 열어 보아도 대응 PNG 파일명을 바로 추적 가능!
+    %   - [왜 변수 이름을 일일이 적고 `save(metaSavePath)`만 쓰지 않는가?]
+    %     변수 이름을 생략하면 작업공간의 **모든 변수**가 통째로 저장됩니다. 그러면 수 MB짜리 픽셀 배열
+    %     `imgArray`, `rects`, `colors`와 재사용 불가능한 PTB 창 핸들 `window`까지 쓸데없이 섞여 파일이
+    %     커지고 지저분해집니다. 꼭 필요한 7개 메타데이터만 골라 저장하는 것이 깔끔한 정석입니다!
+    %
+    % [나중에 저장된 자극을 100% 똑같이 재현하는 방법 (`load` + `rng`)]
+    %   아래 순서대로 실행하면 당시 저장했던 PNG와 흑백 칸 배치가 1칸도 안 틀리고 동일하게 복원됩니다:
+    %     ```matlab
+    %     meta = load(fullfile('images', 'masking_stim_20261210_150512.mat'));
+    %     rng(meta.seedInfo);                  % ★ 핵심: 난수 생성기 상태를 당시 시점으로 정확히 되돌림
+    %     numCells         = meta.numCells;
+    %     cellSize         = meta.cellSize;
+    %     blackProbability = meta.blackProbability;
+    %     % 이후 Part 4의 `rand(numCells) < blackProbability`를 (중간에 다른 rand 호출 없이) 실행!
+    %     ```
+    % 실험 재현성을 위해 PNG 이미지와 동일한 타임스탬프로 난수 시드 및 자극 파라미터(반올림된 actualSize 포함)를 .mat에 함께 저장
+    metaFileName = sprintf('masking_stim_%s.mat', timeStamp);
+    metaSavePath = fullfile(saveFolder, metaFileName);
+    save(metaSavePath, 'seedInfo', 'stimulusSize', 'actualSize', 'cellSize', 'numCells', 'blackProbability', 'fileName');
 
     % [역할] 방금 저장된 파일명과 종료 방법을 화면 아래쪽에 안내할 문구 문자열을 만듭니다.
     % [참고] 순수 영문 ASCII를 사용해 Intel Mac의 `TextRenderer=0`과 Windows 모두에서 한글 깨짐 없이 출력됩니다.
@@ -699,9 +786,9 @@ try
 
     % [역할] 명령 창에 완료 메시지를 출력합니다.
     % [인자 해설] 끝의 `\n`은 줄바꿈(Newline) 문자입니다.
-    % [왜 `\n`이 필요한가?] `\n`이 없으면 다음 MATLAB 프롬프트가 `Masking 자극 저장 완료>> `처럼
-    %                     바로 옆에 붙어서 출력됩니다.
-    fprintf('Masking 자극 저장 완료\n'); % 굳이 어디에 저장했고 시드가 뭔지 언급하지 않아도 될것 같다. 
+    % [왜 `\n`이 필요한가?] `\n`이 없으면 다음 MATLAB 프롬프트가
+    %                     `Masking 자극(PNG) 및 메타데이터(.mat) 저장 완료>> `처럼 바로 옆에 붙어서 출력됩니다.
+    fprintf('Masking 자극(PNG) 및 메타데이터(.mat) 저장 완료\n'); % 상세 경로와 시드 값은 .mat 파일에 기록했으므로 콘솔 출력은 간결하게 유지
 
 % [역할] `try` 블록 안의 어느 줄에서든 에러가 발생하면 즉시 여기로 점프하며,
 %        에러 원인 정보가 `info` 변수(MException 객체)에 담깁니다.

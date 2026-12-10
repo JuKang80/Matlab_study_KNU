@@ -23,11 +23,11 @@ end
 PsychDefaultSetup(1);
 
 try
-    screens      = Screen('Screens');
+    screens = Screen('Screens');
     screenNumber = max(screens);
-    white        = WhiteIndex(screenNumber);
-    black        = BlackIndex(screenNumber);
-    gray         = white / 2;
+    white = WhiteIndex(screenNumber);
+    black = BlackIndex(screenNumber);
+    gray = white / 2;
 
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect);
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
@@ -35,21 +35,21 @@ try
     HideCursor;
 
     screenHeight = windowRect(4);
-    screenWidth  = windowRect(3);
+    screenWidth = windowRect(3);
     [centerX, centerY] = RectCenter(windowRect);
     centerX = round(centerX);
     centerY = round(centerY);
 
-    stimulusSize     = 400;
-    cellSize         = 8;
+    stimulusSize = 400;
+    cellSize = 8;
     blackProbability = 0.5;
 
-    numCells   = round(stimulusSize / cellSize);
+    numCells = round(stimulusSize / cellSize);
     actualSize = numCells * cellSize;
-    radius     = actualSize / 2;
+    radius = actualSize / 2;
 
     gridLeft = centerX - radius;
-    gridTop  = centerY - radius;
+    gridTop = centerY - radius;
 
     saveFolder = fullfile(pwd, 'images');
     if ~isfolder(saveFolder)
@@ -57,7 +57,7 @@ try
     end
 
     spaceKey = KbName('space');
-    escKey   = KbName('ESCAPE');
+    escKey = KbName('ESCAPE');
     KbReleaseWait;
 
     Screen('FillRect', window, gray);
@@ -68,16 +68,16 @@ try
 
     cellCenterX = x1 + cellSize / 2;
     cellCenterY = y1 + cellSize / 2;
-    insideMask  = (cellCenterX - centerX).^2 + (cellCenterY - centerY).^2 <= radius^2;
+    insideMask = (cellCenterX - centerX).^2 + (cellCenterY - centerY).^2 <= radius^2;
 
     cellX1 = x1(insideMask);
     cellY1 = y1(insideMask);
-    rects  = [cellX1(:)'; cellY1(:)'; cellX1(:)' + cellSize; cellY1(:)' + cellSize];
+    rects = [cellX1(:)'; cellY1(:)'; cellX1(:)' + cellSize; cellY1(:)' + cellSize];
 
-    cellColors            = white * ones(numCells);
-    blackMask             = insideMask & (rand(numCells) < blackProbability);
+    cellColors = white * ones(numCells);
+    blackMask = insideMask & (rand(numCells) < blackProbability);
     cellColors(blackMask) = black;
-    colors                = repmat(cellColors(insideMask)', 3, 1);
+    colors = repmat(cellColors(insideMask)', 3, 1);
 
     Screen('FillRect', window, colors, rects);
     Screen('Flip', window, [], 1);
@@ -85,8 +85,8 @@ try
     imgArray = Screen('GetImage', window);
 
     timeStamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-    fileName  = sprintf('masking_stim_%s.png', timeStamp);
-    savePath  = fullfile(saveFolder, fileName);
+    fileName = sprintf('masking_stim_%s.png', timeStamp);
+    savePath = fullfile(saveFolder, fileName);
     imwrite(imgArray, savePath);
 
     metaFileName = sprintf('masking_stim_%s.mat', timeStamp);
@@ -94,7 +94,7 @@ try
     save(metaSavePath, 'seedInfo', 'stimulusSize', 'actualSize', 'cellSize', 'numCells', 'blackProbability', 'fileName');
 
     infoText = sprintf('Saved: %s | Press SPACE or ESC to exit', fileName);
-    textY    = screenHeight - 40;
+    textY = screenHeight - 40;
     DrawFormattedText(window, infoText, 'center', textY, white);
     Screen('Flip', window);
 

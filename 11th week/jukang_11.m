@@ -122,6 +122,8 @@ try
     % 흰 배경에 검은색 사각형 배치를 위해 기본 바탕을 흰색으로 했다. 
 
     blackMask = insideMask & (rand(numCells) < blackProbability);
+    % rand보다 50 흰색, 50 검정색으로 설정하는게 나을것 같다. 
+    
     % rand(numCells)를 통해 행렬을 만들고, 각 칸마다 0과 1 사이의 무작위 난수를 채워넣는다. 
     % < blackProbability)를 통해 각 칸의 난수가 이 확률보다 작으면 참(1), 크거나 같으면 거짓(0)으로 바꾼다. 
     % 즉, 모든 칸이 확률에 의해 검정색에 당첨되는 논리 행렬이 만들어진다. 

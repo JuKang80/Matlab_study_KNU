@@ -6,7 +6,25 @@ sca;
 rng('shuffle');
 seedInfo = rng; 
 
-screen('preference', 'SkipSyncTests', 1); 
+% OS별 환경 설정 (Intel Mac 개발용 / Windows 제출·실행용)
+if ismac && strcmp(computer('arch'), 'maci64')
+    % Intel Mac 전용 PTB 호환 설정 (창 모드 기본)
+    Screen('Preference', 'SkipSyncTests', 2);
+    Screen('Preference', 'TextRenderer', 0);
+    Screen('Preference', 'VisualDebugLevel', 1);
+    Screen('Preference', 'ConserveVRAM', 64);
+    openWindowRect = [0, 0, 1280, 800]; % 전체 화면 테스트 시 []로 변경
+    % 추가 Intel Mac 전용 설정은 여기에 작성
+elseif ispc
+    % Windows 전용 설정 (제출/실행 환경, 전체 화면 기본)
+    Screen('Preference', 'SkipSyncTests', 1);
+    openWindowRect = [];
+    % 추가 Windows 전용 설정은 여기에 작성
+else
+    % 기타 OS(Apple Silicon Mac, Linux 등) 안전 폴백 설정
+    Screen('Preference', 'SkipSyncTests', 1);
+    openWindowRect = [];
+end
 
 PsychDefaultSetup(1); 
 
@@ -18,7 +36,7 @@ try
     black        = BlackIndex(screenNumber); 
     gray         = white / 2;   
 
-    [window, windowRect] = Screen('OpenWindow', screenNumber, gray); 
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect); 
 
     screenHeight = windowRect(4); % 화면 세로 
     screenWidth = windowRect(3); % 화면 가로

@@ -92,33 +92,27 @@ try
     KbReleaseWait;
 
     %% [Part 3] 원형 Masking 자극 그리기
-    % [Why] 원 바깥쪽 영역을 회색으로 유지하기 위해 전체 배경을 먼저 회색으로 채웁니다.
     Screen('FillRect', window, gray);
 
-    % [Why] 각 격자 셀의 중심이 원 내부(dx^2 + dy^2 <= radius^2)에 들어오는 경우에만
-    %       50% 확률로 검은색 또는 흰색 사각형을 그려, 별도 알파 마스크 없이 원형 Masking을 구현합니다.
-    for row = 1:numCells
-        for col = 1:numCells
-            x1 = gridLeft + (col - 1) * cellSize;
-            y1 = gridTop  + (row - 1) * cellSize;
-            x2 = x1 + cellSize;
-            y2 = y1 + cellSize;
+    % Build matching coordinate matrices, then select only cells whose centers fall inside the circle.
+    [cellCols, cellRows] = meshgrid(1:numCells, 1:numCells);
+    x1 = gridLeft + (cellCols - 1) * cellSize;
+    y1 = gridTop  + (cellRows - 1) * cellSize;
+    cellCenterX = x1 + cellSize / 2;
+    cellCenterY = y1 + cellSize / 2;
+    insideMask = (cellCenterX - centerX).^2 + (cellCenterY - centerY).^2 <= radius^2;
 
-            cellCenterX = (x1 + x2) / 2;
-            cellCenterY = (y1 + y2) / 2;
-            dx = cellCenterX - centerX;
-            dy = cellCenterY - centerY;
+    cellX1 = x1(insideMask);
+    cellY1 = y1(insideMask);
+    rects = [cellX1(:)'; cellY1(:)'; ...
+             cellX1(:)' + cellSize; cellY1(:)' + cellSize];
 
-            if (dx^2 + dy^2) <= (radius^2)
-                if rand < blackProb
-                    cellColor = black;
-                else
-                    cellColor = white;
-                end
-                Screen('FillRect', window, cellColor, [x1, y1, x2, y2]);
-            end
-        end
-    end
+    % One color column per rect column; the shared mask preserves their correspondence.
+    cellColors = white * ones(numCells);
+    blackMask = insideMask & (rand(numCells) < blackProb);
+    cellColors(blackMask) = black;
+    colors = repmat(cellColors(insideMask)', 3, 1);
+    Screen('FillRect', window, colors, rects);
 
     %% [Part 4] 화면 제시(Flip) -> 자극 영역 캡처(GetImage) -> PNG 저장(imwrite)
     % [Why] 반드시 Flip 이후에 GetImage를 호출해야 실제 그려진 자극이 캡처됩니다.

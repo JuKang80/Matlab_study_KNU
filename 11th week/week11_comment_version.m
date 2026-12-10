@@ -10,8 +10,8 @@
 %   1. 회색 배경(gray): 흰/검은 배경은 눈부심과 잔상(교란 변인)을 유발하므로
 %      중립 회색 위에 원형 자극을 올려 자극 경계와 대비를 안정적으로 유지합니다.
 %   2. 격자(cellSize) + 원 거리 조건(dx^2 + dy^2 <= radius^2):
-%      알파 마스크나 복잡한 이미지 합성 없이, 기존 주차에서 익숙한 이중 for문과
-%      Screen('FillRect')만으로 참고 이미지와 동일한 픽셀 블록 원형 Masking을 구현합니다.
+%      셀 좌표를 행렬로 만들고 logical mask를 적용해 원 안쪽 셀만 모은 뒤,
+%      4xN 좌표와 3xN 색상 행렬을 Screen('FillRect')에 한 번 전달합니다.
 %   3. Screen('Flip') 직후 Screen('GetImage') + PNG 저장:
 %      Flip 후 PTB 창 전체를 캡처해 저장합니다. 자극 부분만 자른 이미지와는 저장 범위가 다릅니다.
 % =========================================================================
@@ -86,50 +86,28 @@ try % [역할] 실행 중 에러 또는 ESC 중단 시 catch 블록으로 안전
     escKey   = KbName('ESCAPE');
     KbReleaseWait; % [역할] 시작 전 눌린 키 잔여 입력 제거 | [왜] 실행 직후 의도치 않게 창이 닫히는 것 방지
 
-    %% [Part 3] 원형 Masking 자극 생성 (이중 for 루프 + 원 거리 조건)
-    % [역할] 배경을 회색으로 초기화
-    % [왜] 원 바깥쪽 영역이 깔끔한 회색으로 유지되도록 밑바탕을 먼저 칠함
+    %% [Part 3] 원형 Masking 자극 생성
     Screen('FillRect', window, gray);
 
-    % [구술 리뷰 핵심 — 왜 이중 for 루프 + 거리 조건을 선택했는가?]
-    %   - 대안 1: 흰 원(FillOval) 위에 검은 사각형만 그린 뒤 원 밖을 알파 마스크로 가리기 -> 텍스처/알파 설정이 복잡함
-    %   - 대안 2: rects(4xN), colors(3xN) 행렬에 모아 Screen('FillRect') 1회 일괄 호출 -> 실시간 애니메이션 시 빠름
-    %   - 선택 이유: 자극을 1회만 그려 캡처하는 과제이므로, 기존 주차에서 익숙한 이중 for 루프로
-    %     각 칸의 중심이 원 안에 있는지(dx^2 + dy^2 <= radius^2) 판정해 흰/검 사각형을 채우는 방식이
-    %     가장 읽기 쉽고 참고 이미지의 픽셀 블록 원형 경계와 정확히 일치합니다.
-    for row = 1:numCells
-        for col = 1:numCells
-            % 현재 셀의 좌상단(x1, y1)과 우하단(x2, y2) 픽셀 좌표 계산
-            x1 = gridLeft + (col - 1) * cellSize;
-            y1 = gridTop  + (row - 1) * cellSize;
-            x2 = x1 + cellSize;
-            y2 = y1 + cellSize;
+    % 각 행렬의 같은 위치가 같은 격자 셀을 가리키므로 좌표와 원 마스크를 함께 계산합니다.
+    [cellCols, cellRows] = meshgrid(1:numCells, 1:numCells);
+    x1 = gridLeft + (cellCols - 1) * cellSize;
+    y1 = gridTop  + (cellRows - 1) * cellSize;
+    cellCenterX = x1 + cellSize / 2;
+    cellCenterY = y1 + cellSize / 2;
+    insideMask = (cellCenterX - centerX).^2 + (cellCenterY - centerY).^2 <= radius^2;
 
-            % 현재 셀의 중심 좌표 계산
-            % [왜] 셀 모서리가 아니라 '셀 중심'을 기준으로 원 내부 여부를 판정해야 상하좌우 대칭이 정확히 맞음
-            cellCenterX = (x1 + x2) / 2;
-            cellCenterY = (y1 + y2) / 2;
+    % 같은 logical mask로 셀을 선택해 rects의 열과 colors의 열 순서를 맞춥니다.
+    cellX1 = x1(insideMask);
+    cellY1 = y1(insideMask);
+    rects = [cellX1(:)'; cellY1(:)'; ...
+             cellX1(:)' + cellSize; cellY1(:)' + cellSize];
 
-            % 원 중심으로부터의 거리 제곱 계산 (피타고라스 정리)
-            % [왜] sqrt(dx^2 + dy^2) <= radius 와 수학적으로 동일하면서 불필요한 제곱근 연산을 줄임
-            dx = cellCenterX - centerX;
-            dy = cellCenterY - centerY;
-
-            if (dx^2 + dy^2) <= (radius^2)
-                % 원 내부 셀인 경우: 50% 확률로 검은색 사각형 또는 흰색 배경 사각형 결정
-                % [왜] 흰 배경(white) 위에 검은 사각형(black)이 랜덤하게 배치된 Masking 효과 생성
-                if rand < blackProb
-                    cellColor = black;
-                else
-                    cellColor = white;
-                end
-
-                % 결정된 색으로 해당 격자 칸 사각형 그리기
-                Screen('FillRect', window, cellColor, [x1, y1, x2, y2]);
-            end
-            % 원 바깥쪽 셀은 아무것도 그리지 않아 회색 배경(gray)이 그대로 유지됨
-        end
-    end
+    cellColors = white * ones(numCells);
+    blackMask = insideMask & (rand(numCells) < blackProb);
+    cellColors(blackMask) = black;
+    colors = repmat(cellColors(insideMask)', 3, 1);
+    Screen('FillRect', window, colors, rects);
 
     %% [Part 4] 화면 제시(Flip) -> PTB 창 전체 캡처(GetImage) -> PNG 사진 저장(imwrite)
     % [역할] 백버퍼에 그려둔 원형 Masking 자극을 실제 화면에 표시 (dontclear=1로 백버퍼 유지)

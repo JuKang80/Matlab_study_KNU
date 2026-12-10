@@ -100,37 +100,20 @@ try
     Screen('FillRect', window, gray);
 
     % =====================================================================
-    % TODO 2: 이중 for 루프로 격자를 순회하며 원 내부 셀에만 랜덤 흑백 사각형 그리기
+    % TODO 2: 격자 좌표 행렬과 logical mask를 만들고 원 내부 셀을 모아 그리기
     %
-    % [Why — 왜 이중 for 루프 + 거리 제곱 조건을 쓰는가?]
-    %   1. 셀의 '중심 좌표(cellCenterX, cellCenterY)'와 화면 중앙(centerX, centerY)의
-    %      거리 제곱 (dx^2 + dy^2 <= radius^2)을 비교하면 sqrt() 없이 원 내부만 골라낼 수 있습니다.
-    %   2. 원 안쪽 셀만 50% 확률(rand < blackProb)로 black 또는 white 사각형을 그리면
-    %      별도의 알파 마스크 없이도 전체 모양이 자연스럽게 원형인 Masking 자극이 완성됩니다.
+    % [Why — 왜 배열로 좌표·색상을 모으는가?]
+    %   - 각 셀 중심의 거리 제곱으로 logical mask를 만들면 sqrt() 없이 원 내부 셀을 고를 수 있습니다.
+    %   - 원 내부 셀의 좌표를 4xN rects에, 같은 순서의 색을 3xN colors에 모아
+    %     Screen('FillRect')를 한 번 호출합니다. 좌표와 색상 열의 대응도 함께 확인해 보세요.
     %
     % [구현 힌트]
-    %   for row = 1:numCells
-    %       for col = 1:numCells
-    %           x1 = gridLeft + (col - 1) * cellSize;
-    %           y1 = gridTop  + (row - 1) * cellSize;
-    %           x2 = x1 + cellSize;
-    %           y2 = y1 + cellSize;
-    %
-    %           cellCenterX = (x1 + x2) / 2;
-    %           cellCenterY = (y1 + y2) / 2;
-    %           dx = cellCenterX - centerX;
-    %           dy = cellCenterY - centerY;
-    %
-    %           if (dx^2 + dy^2) <= (radius^2)
-    %               if rand < blackProb
-    %                   cellColor = black;
-    %               else
-    %                   cellColor = white;
-    %               end
-    %               Screen('FillRect', window, cellColor, [x1, y1, x2, y2]);
-    %           end
-    %       end
-    %   end
+    %   [cellCols, cellRows] = meshgrid(1:numCells, 1:numCells);
+    %   좌상단 좌표와 셀 중심 좌표를 행렬로 계산한다.
+    %   cellCenterX와 cellCenterY로 원 내부 logical mask를 계산한다.
+    %   mask에 해당하는 [x1; y1; x2; y2] 좌표를 4xN rects로 구성한다.
+    %   내부 셀마다 흰색을 기본값으로 두고 rand와 blackProb로 검은 셀을 정한다.
+    %   같은 mask 순서의 색상값을 3xN colors로 구성한 뒤 FillRect를 한 번 호출한다.
     % =====================================================================
     % >>> 여기에 TODO 2 코드를 직접 작성하세요 <<<
 

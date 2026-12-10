@@ -47,16 +47,22 @@ try
     centerX = round(centerX); % 정수 계산이 깔끔해 보여서 round를 통해 정수로 반올림했다. 
     centerY = round(centerY); % 정수로 반올림 
 
-    % Masking 자극에 대한 값 설정 
+    % Masking 자극에 대한 값 설정
 
-    stimulusSize = 400; % 마스킹 원의 지름 길이 
-    cellSize = 8; % 개별 흑백 사각형 한 칸의 가로 길이. 4로 설정하면 더 촘촘하게 나온다. 
-    radius = stimulusSize / 2; % 마스킹 원 반지름 
-    blackProbability = 0.5; 
+    stimulusSize = 400; % 목표 마스킹 원의 지름 길이
+    cellSize = 8; % 개별 흑백 사각형 한 칸의 가로 길이. 4로 설정하면 더 촘촘하게 나온다.
+    blackProbability = 0.5;
 
-    gridLeft = centerX - radius; 
-    gridTop = centerY - radius; 
-    numCells = stimulusSize / cellSize; % 400/8 = 50칸 (가로 50칸 X 세로 50칸)
+    % [옵션 1] 격자 칸 수 자동 반올림 (정수 칸 수 보장 및 중앙 정렬)
+    % 나누어떨어지지 않으면 실제 자극 지름(actualSize)이 stimulusSize와 약간 달라질 수 있다.
+    numCells = round(stimulusSize / cellSize); % 400/8 = 50칸 (가로 50칸 X 세로 50칸)
+    actualSize = numCells * cellSize; % 반올림된 칸 수에 맞춘 실제 마스킹 지름
+    radius = actualSize / 2; % 실제 마스킹 원 반지름
+    gridLeft = centerX - radius;
+    gridTop = centerY - radius;
+
+    % [옵션 2] 인지실험용 엄격 검사 (정확한 자극 크기 강제가 필요할 때 주석 해제)
+    % assert(mod(stimulusSize, cellSize) == 0, 'stimulusSize(%d)는 cellSize(%d)의 정수 배여야 합니다.', stimulusSize, cellSize);
 
     saveFolder = fullfile(pwd, 'images');
     if ~isfolder(saveFolder)

@@ -6,20 +6,7 @@ sca;
 rng('shuffle');
 seedInfo = rng;
 
-if ismac && strcmp(computer('arch'), 'maci64')
-    Screen('Preference', 'SkipSyncTests', 2);
-    Screen('Preference', 'TextRenderer', 0);
-    Screen('Preference', 'VisualDebugLevel', 1);
-    Screen('Preference', 'ConserveVRAM', 64);
-    openWindowRect = [0, 0, 1280, 800];
-elseif ispc
-    Screen('Preference', 'SkipSyncTests', 1);
-    openWindowRect = [];
-else
-    Screen('Preference', 'SkipSyncTests', 1);
-    openWindowRect = [];
-end
-
+Screen('Preference', 'SkipSyncTests', 1);
 PsychDefaultSetup(1);
 
 try
@@ -29,7 +16,7 @@ try
     black = BlackIndex(screenNumber);
     gray = white / 2;
 
-    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect);
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
     Screen('TextSize', window, 24);
     HideCursor;

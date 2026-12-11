@@ -30,31 +30,31 @@ Screen('Preference', 'SkipSyncTests', 2);
 Screen('Preference', 'TextRenderer', 0);
 Screen('Preference', 'VisualDebugLevel', 1);
 Screen('Preference', 'ConserveVRAM', 64);
-openWindowRect = [0, 0, 1280, 800]; % 전체 화면이 필요하면 []로 변경
+openWindowRect = [0, 0, 1280, 800]; % 창 모드 크기 [좌, 상, 우, 하] (전체 화면은 [])
 
 PsychDefaultSetup(1);
 
 try
     % 화면 및 기본 색상 설정
-    screens      = Screen('Screens');
-    screenNumber = max(screens);
-    white        = WhiteIndex(screenNumber);
-    black        = BlackIndex(screenNumber);
-    gray         = white / 2;
+    screens      = Screen('Screens');         % 연결된 모니터 번호 목록
+    screenNumber = max(screens);              % 사용할 모니터 번호 (보통 보조/주 모니터)
+    white        = WhiteIndex(screenNumber);  % 흰색 밝기 값 (보통 255)
+    black        = BlackIndex(screenNumber);  % 검정 밝기 값 (보통 0)
+    gray         = white / 2;                 % 배경용 중간 회색 값 (보통 127.5)
 
-    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect);
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect); % window: 열린 창 핸들, windowRect: 창 좌표 [좌, 상, 우, 하]
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
     Screen('TextSize', window, 24);
     HideCursor;
     Priority(MaxPriority(window));
 
-    screenWidth  = windowRect(3);
-    screenHeight = windowRect(4);
-    [centerX, centerY] = RectCenter(windowRect);
+    screenWidth  = windowRect(3);             % 창 가로 폭 (px)
+    screenHeight = windowRect(4);             % 창 세로 높이 (px)
+    [centerX, centerY] = RectCenter(windowRect); % 화면 정중앙의 X, Y 좌표 (px)
 
     % 키보드 설정
-    spaceKey = KbName('space');
-    escKey   = KbName('ESCAPE');
+    spaceKey = KbName('space');               % SPACE 키 번호
+    escKey   = KbName('ESCAPE');              % ESC 키 번호
     KbReleaseWait;
 
     % ---------------------------------------------------------------------
@@ -67,13 +67,12 @@ try
     % SPACE 또는 ESC 키로 종료 대기
     RestrictKeysForKbCheck([spaceKey, escKey]);
     while true
-        [~, ~, keyCode] = KbCheck;
+        [~, ~, keyCode] = KbCheck;            % keyCode: 눌린 키 위치가 1로 표시되는 논리 벡터
         if keyCode(spaceKey) || keyCode(escKey)
             KbReleaseWait;
             break;
         end
     end
-    RestrictKeysForKbCheck([]);
 
     % 정상 종료 및 자원 해제
     RestrictKeysForKbCheck([]);

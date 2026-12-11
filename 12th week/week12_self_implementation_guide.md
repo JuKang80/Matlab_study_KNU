@@ -5,6 +5,7 @@
   - `12th week/week12_windows.m` — Windows 전용 스타터 (`Boilerplate_Windows.m` 기반)
   - `12th week/week12_intelmac.m` — Intel Mac 전용 스타터 (`Boilerplate_IntelMac.m` 기반)
   - `12th week/week12_crossos.m` — Intel Mac·Windows 겸용 스타터 (`Boilerplate_CrossOS.m` 기반)
+  - `12th week/week12_pseudocode_hint.m` — 실행 코드 없이 주석(`%`)으로만 정리한 단계별 수도코드·참고 위치 힌트
   - `12th week/week_12_jukang.m` — 처음부터 직접 작성할 때 쓰는 빈 파일(0 bytes)
   - `12th week/jukang_12.m` — 기존 Cross-OS 스타터 메모 파일
 
@@ -73,6 +74,7 @@ MATLAB 명령창에서 아래 `edit` 명령을 치면 공식 데모 파일이 �
 | 로컬 파일 경로 | 확인한 위치 / 역할 | 12주차에서 가져다 쓸 내용 |
 |---|---|---|
 | `12th week/week12_windows.m`<br>`12th week/week12_intelmac.m`<br>`12th week/week12_crossos.m` | OS별 스타터 (`Boilerplate_Windows` / `IntelMac` / `CrossOS` 기반, `PsychDefaultSetup(1)` + `TODO` + 안전 종료) | 환경에 맞는 스타터를 골라 `TODO` 영역만 채워 바로 실행. 처음부터 직접 쳐 보고 싶으면 빈 파일 `12th week/week_12_jukang.m` 사용 |
+| `12th week/week12_pseudocode_hint.m` | 실행 코드가 전혀 없는 순수 주석(`%`) 수도코드 + 단계별 `[참고 위치]`(본인 기존 코드 줄 번호·공식 PsychDemos) 힌트 | 답안을 보지 않고 단계별 흐름과 참고 파일 위치만 보며 직접 구현할 때 옆에 띄워 두고 사용 |
 | `12th week/jukang_12.m` | L1–68(환경·창·색상·키 설정), L69–74(`TODO`), L76–98(종료 대기·`try/catch`) | 기존 Cross-OS 스타터·과제 메모 파일. 앞뒤 뼈대는 그대로 두고 L69–74 `TODO` 영역에 격자 코드를 채워도 됨 |
 | `10th week/week10_Jukang.m` | L58–59(`CenterRectOnPoint`, `MakeTexture`), L84–85·L106(`DrawTexture`) | 본인이 이미 써 본 **텍스처 생성 + 위치 사각형 배치** 패턴 그대로 재사용 (12주차는 여기에 6번째 인자 `angle`만 추가) |
 | `11th week/jukang_11.m` | L90(`meshgrid`), L101(`(x).^2 + (y).^2 <= radius^2`), L143–152(`Flip(...,1)`→`GetImage`→`imwrite`) | **원형 거리 제곱 판정 공식**을 그대로 재사용. 추후 PNG 저장이 필요해지면 L143–152 저장 흐름도 재사용 가능 |
@@ -83,28 +85,45 @@ MATLAB 명령창에서 아래 `edit` 명령을 치면 공식 데모 파일이 �
 
 ## 3. 가장 짧고 직관적인 MATLAB 구현 흐름과 대안 비교
 
-`12th week/jukang_12.m`에는 이미 `window`, `white`, `black`, `gray = white / 2`, `centerX`, `centerY`, `BlendFunction`이 준비되어 있습니다. 아래 조각들은 모두 그 아래 `TODO` 자리에 바로 이어지는 흐름입니다.
+`12th week/jukang_12.m` 및 OS별 스타터(`week12_*.m`)에는 이미 `window`, `white`, `black`, `gray = white / 2`, `centerX`, `centerY`, `BlendFunction`이 준비되어 있습니다. 아래 조각들은 모두 `TODO` 자리에 바로 이어지는 흐름입니다.
+
+#### 변수명 의미 & 쉬운 대체 이름 고르기
+
+MATLAB 변수명은 아래 이름에 고정할 필요가 없습니다. 같은 역할만 일관되게 맞추면 동작은 100% 같으므로, **본인이 가장 기억하기 쉬운 이름**으로 바꿔 써도 됩니다.
+
+| 가이드 기본 이름 | 무슨 뜻인가 (역할) | 쉬운 대체 이름 예시 (자유 선택) |
+|---|---|---|
+| `stimSize` | 정사각형 격자 한 변의 길이(px) | `boxSize`, `gratingSize`, `patchSize` |
+| `halfSize` | 중심에서 끝까지의 반지름 (`stimSize / 2`, px) | `radius`, `halfLen`, `r` |
+| `pixelsPerCycle` | 흰줄 1개 + 검은줄 1개(= 1주기)의 폭(px) | `cyclePx`, `stripeWidth`, `wavePx` |
+| `angle` | 자극을 회전시킬 각도(도, 양수=시계 방향) | `tiltDeg`, `rotAngle`, `deg` |
+| `inc` | 회색 중심에서 흰색/검정으로 변하는 최대 밝기 진폭 (`white - gray`) | `amp`, `halfRange`, `contrastAmp` |
+| `x`, `y` | 중심 `(0, 0)` 기준 각 픽셀의 가로(`x`)·세로(`y`) 좌표 행렬 | `gridX` / `gridY`, `coordX` / `coordY`, `dx` / `dy` |
+| `gratingSquare` | 1번 정사각형 사인파 밝기 행렬 (0~255 숫자표) | `sqImg`, `squareMat`, `sqGrating` |
+| `gratingCircle` | 2번 원형 사인파 밝기 행렬 (원 바깥을 `gray`로 덮은 숫자표) | `cirImg`, `circleMat`, `cirGrating` |
+| `texSquare` / `texCircle` | 밝기 행렬을 GPU에 올려 `DrawTexture`에 넘기는 텍스처 번호 | `sqTex` / `cirTex`, `squareTex` / `circleTex` |
+| `rectSquare` / `rectCircle` | 각 자극을 화면에 배치할 위치 사각형 `[좌, 상, 우, 하]` | `sqRect` / `cirRect`, `squarePos` / `circlePos` |
 
 ### 3-1. 1번: 기울어진 사각형 사인파 격자 (핵심 4단계)
 
 ```matlab
 % 1) 자극 파라미터 설정 (모두 직관적으로 조절 가능한 구현 선택값)
-stimSize       = 300;          % 정사각형 한 변 크기 (px)
+stimSize       = 300;          % 정사각형 격자 한 변의 크기 (px)
 halfSize       = stimSize / 2; % 중심에서 끝까지의 반지름 (150 px)
-pixelsPerCycle = 40;           % 흰줄+검은줄 1세트가 차지하는 폭 (px)
+pixelsPerCycle = 40;           % 흰줄+검은줄 1주기(1세트)가 차지하는 폭 (px)
 angle          = 20;           % 회전 각도 (도, 시계 방향; 반대 방향이면 -20)
-inc            = white - gray; % 회색 중심에서 밝아지고 어두워지는 최대 폭
+inc            = white - gray; % 회색 중심에서 밝아지고 어두워지는 최대 밝기 진폭
 
 % 2) 중심이 (0, 0)인 2차원 좌표 행렬 생성
-[x, y] = meshgrid(-halfSize:halfSize, -halfSize:halfSize);
+[x, y] = meshgrid(-halfSize:halfSize, -halfSize:halfSize); % 각 픽셀의 가로(x)·세로(y) 좌표 행렬
 
 % 3) 사인파(코사인) 밝기 행렬 생성: -1~+1 값을 black(0)~white(255)로 변환
-gratingSquare = gray + inc * cos(2 * pi * x / pixelsPerCycle);
+gratingSquare = gray + inc * cos(2 * pi * x / pixelsPerCycle); % 사각형 격자 밝기 행렬 (0~255)
 
 % 4) GPU 텍스처 등록 및 위치 지정 후 6번째 인자(angle)로 회전해서 그리기
-texSquare  = Screen('MakeTexture', window, gratingSquare);
-rectSquare = CenterRectOnPoint([0, 0, stimSize, stimSize], centerX, centerY);
-Screen('DrawTexture', window, texSquare, [], rectSquare, angle);
+texSquare  = Screen('MakeTexture', window, gratingSquare);                     % 사각형 GPU 텍스처 번호
+rectSquare = CenterRectOnPoint([0, 0, stimSize, stimSize], centerX, centerY);  % 화면에 그릴 위치 사각형 [좌, 상, 우, 하]
+Screen('DrawTexture', window, texSquare, [], rectSquare, angle);               % 6번째 인자(angle)로 회전해 그리기
 ```
 
 - **왜 `cos`와 `2 * pi * x / pixelsPerCycle`인가?**
@@ -125,12 +144,12 @@ Screen('DrawTexture', window, texSquare, [], rectSquare, angle);
 #### 방법 A (기본 추천): 원 바깥만 `gray`로 덮는 1줄 방식
 
 ```matlab
-gratingCircle = gratingSquare;
-gratingCircle(x.^2 + y.^2 > halfSize^2) = gray;
+gratingCircle = gratingSquare;                                                 % 원형 격자 밝기 행렬 (사각형 행렬 복사)
+gratingCircle(x.^2 + y.^2 > halfSize^2) = gray;                                % 반지름 바깥 픽셀을 배경 회색으로 덮기
 
-texCircle  = Screen('MakeTexture', window, gratingCircle);
-rectCircle = CenterRectOnPoint([0, 0, stimSize, stimSize], centerX, centerY);
-Screen('DrawTexture', window, texCircle, [], rectCircle, angle);
+texCircle  = Screen('MakeTexture', window, gratingCircle);                     % 원형 GPU 텍스처 번호
+rectCircle = CenterRectOnPoint([0, 0, stimSize, stimSize], centerX, centerY);  % 화면에 그릴 원형 위치 사각형
+Screen('DrawTexture', window, texCircle, [], rectCircle, angle);               % 1번과 동일하게 angle만큼 회전해 그리기
 ```
 
 - **원리:** 11주차 `jukang_11.m`의 원형 거리 제곱 공식(`x.^2 + y.^2`)과 똑같습니다. 중심 `(0, 0)`에서 반지름 `halfSize`보다 먼 픽셀(`> halfSize^2`)을 화면 배경색과 같은 `gray`로 덮어 버립니다.
@@ -143,15 +162,15 @@ Screen('DrawTexture', window, texCircle, [], rectCircle, angle);
 
 ```matlab
 % 알파 채널 생성: 원 안은 불투명(white=255), 원 밖은 투명(0)
-alphaMask = zeros(size(x));
-alphaMask(x.^2 + y.^2 <= halfSize^2) = white;
+alphaMask = zeros(size(x));                                                    % 픽셀별 투명도 행렬 (0=완전 투명)
+alphaMask(x.^2 + y.^2 <= halfSize^2) = white;                                  % 원 안쪽 픽셀만 불투명(255)으로 설정
 
 % 3번째 차원으로 [밝기, 투명도] 2장 합치기 (H x W x 2 행렬)
-gratingCircleAlpha = cat(3, gratingSquare, alphaMask);
+gratingCircleAlpha = cat(3, gratingSquare, alphaMask);                         % 밝기+투명도 2채널 원형 행렬
 
-texCircle  = Screen('MakeTexture', window, gratingCircleAlpha);
-rectCircle = CenterRectOnPoint([0, 0, stimSize, stimSize], centerX, centerY);
-Screen('DrawTexture', window, texCircle, [], rectCircle, angle);
+texCircle  = Screen('MakeTexture', window, gratingCircleAlpha);                % 알파 포함 원형 GPU 텍스처 번호
+rectCircle = CenterRectOnPoint([0, 0, stimSize, stimSize], centerX, centerY);  % 화면에 그릴 원형 위치 사각형
+Screen('DrawTexture', window, texCircle, [], rectCircle, angle);               % angle만큼 회전해 그리기
 ```
 
 - **참고 — 만약 가우시안 Gabor가 필요하다면?**

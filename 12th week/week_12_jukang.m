@@ -46,14 +46,14 @@ try
 
 
     % =========================================================================
-    % [12주차 격자 자극 구현 — 1·2·4단계 작성 완료, 3·5단계 직접 채워 넣기]
+    % [12주차 격자 자극 구현 — 1~4단계 작성 완료, 5단계 직접 채워 넣기]
     %   * 데모 줄번호는 한글 주석판(ptb3-demos-ko/PsychDemos/) 기준입니다.
     % =========================================================================
 
     % -------------------------------------------------------------------------
     % 1. 도화지 좌표판 만들기
     % -------------------------------------------------------------------------
-    gridSize = 400;                                         % 정사각형 격자 도화지 한 변의 길이(픽셀)
+    gridSize = 400;                                         % 정사각형 격자 도화지 한 변의 길이(픽셀) [실험: 200 작게 / 600 크게]
     halfSizeOfGrid = gridSize / 2;                          % 중심(0)을 기준으로 좌우·상하로 뻗어 나갈 절반 길이(200픽셀)
     widthArray = (-halfSizeOfGrid) : halfSizeOfGrid;        % 콜론(:)으로 -200~+200까지 1씩 커지는 1줄 눈금 생성(양끝을 -/+로 두어 0이 정가운데에 옴, 총 401칸)
     [x, y] = meshgrid(widthArray, widthArray);              % 1줄 눈금을 가로(x)·세로(y) 401x401 2차원 좌표판으로 확장(정가운데가 (0, 0)이 되어 대칭·원 계산이 쉬워짐)
@@ -62,31 +62,20 @@ try
     % -------------------------------------------------------------------------
     % 2. 줄무늬 파도 만들기 및 0~255 밝기 변환
     % -------------------------------------------------------------------------
-    pixelsPerPeriod = 33;                                   % 흰줄+검은줄 1주기(파도 1회 반복)가 차지하는 폭(33픽셀)        
-    % (팁) 위 3줄(spatialFrequency~gratingMatrix)은 원하면 sin(2 * pi * x / pixelsPerPeriod) 한 줄로 줄여 쓸 수도 있음
-    gratingMatrix = sin(2 * pi * x / pixelsPerPeriod); % 하긴했는데 감자야 하나도 이해가 안간다 주석 달아서 이해시켜라 이코드 전체. 
+    pixelsPerPeriod = 33;                                   % 흰줄+검은줄 1주기(파도 1회 반복)가 차지하는 폭(33픽셀) [실험: 15 촘촘하게 / 80 굵게]
+    gratingMatrix = sin(2 * pi * x / pixelsPerPeriod);      % [1] x/pixelsPerPeriod = 몇 주기째인지 -> [2] *2*pi = 1주기당 한 바퀴(360도) 각도로 변환 -> [3] sin(...) = -1(검정)~+1(흰색) 반복 줄무늬 파도 생성
     grayVal = 128;                                          % 2차원 행렬 계산용 회색 숫자 1개(1x3 RGB인 gray는 401x401 행렬과 크기가 안 맞아 스칼라로 따로 지정)
-    grayscaleImageMatrix = grayVal + 127 * gratingMatrix;   % -1~+1 파도에 127을 곱해 -127~+127로 키우고 128을 더해 1~255 밝기 범위로 맞춤(128을 곱하면 최댓값이 256으로 초과됨)
+    grayscaleImageMatrix = grayVal + 127 * gratingMatrix;   % -1~+1 파도에 127(대비)을 곱하고 128을 더해 1~255 밝기로 변환(128을 곱하면 최댓값 256 초과) [실험: 50 흐린 대비 / 127 최대 대비]
 
 
     % -------------------------------------------------------------------------
-    % 3. 1번 사각형 격자 20도 회전 출력 (직접 채워 넣기)
+    % 3. 1번 사각형 격자 20도 회전 출력
     % -------------------------------------------------------------------------
-    % [참고 위치]
-    %   - DriftDemo2.m (L81: angle, L148: MakeTexture, L209: DrawTexture 6번째 인자 angle)
-    %   - 본인 코드 10th week/week10_Jukang.m (L59: MakeTexture, L95: 정중앙 사각형, L106: DrawTexture)
-    %   - 무시할 것: GratingDemo.m L134(PutImage는 회전 불가), DriftDemo2.m L172-224(움직이는 루프)
-    angle = 30;
-    gratingtex = Screen('MakeTexture', w, grating); % 격자를 gpu 텍스처로 저장 
-    Screen('DrawTexture', w, gratingtex, srcRect, dstRect, angle);
-    Screen('Flip', window)
-
-    %
-    % [채워 넣을 순서]
-    %   1) MakeTexture: grayscaleImageMatrix를 Screen('MakeTexture', window, ...)로 텍스처에 등록
-    %   2) CenterRectOnPoint: [0 0 gridSize gridSize]를 centerX, centerY 기준 정중앙 사각형 좌표로 계산
-    %   3) DrawTexture: 4번째 인자는 [](전체), 5번째에 위치 사각형, 6번째에 회전 각도 20 입력
-    %   4) Flip: Screen('Flip', window)로 1번 사각형 격자를 화면에 출력 (앞선 안내 화면을 덮음)
+    angle = 20;                                             % 격자를 시계 방향으로 회전할 각도(도) [실험: 0 수직 / 30·45 더 기울임 / -20 반대 회전 등으로 바꿔도 됨]
+    gratingtex = Screen('MakeTexture', window, grayscaleImageMatrix); % 0~255 밝기 행렬을 GPU 텍스처로 등록(회전 출력하려면 PutImage 대신 텍스처 필요)
+    dstRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY); % gridSize 크기의 정사각형을 화면 정중앙(centerX, centerY)에 배치한 목표 좌표 계산
+    Screen('DrawTexture', window, gratingtex, [], dstRect, angle); % 등록한 격자 텍스처 전체([])를 화면 정중앙(dstRect)에 angle도 회전해 그리기
+    Screen('Flip', window);                                 % 그린 1번 사각형 격자를 실제 모니터 화면에 출력(앞선 안내 화면을 덮음)
 
 
     % -------------------------------------------------------------------------

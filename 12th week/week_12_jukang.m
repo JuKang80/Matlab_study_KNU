@@ -1,59 +1,56 @@
-% 기본설정 1
 clear;
 clc;
 close all;
 sca;
 
 rng('shuffle');
-Screen('Preference', 'SkipSyncTests', 1);
+Screen('Preference', 'SkipSyncTests', 0);
 PsychDefaultSetup(1);
 
 try
-    % 기본 설정 2
+    % 화면 및 기본 색상 설정
     screens = Screen('Screens');
     screenNumber = max(screens);
-    % 색에 대한 처리는, 색 지각이나 휘도 관련 통제 요소가 필요한 것이 아니라면 RGB값으로 관리하는게 직관적이라 판단했다.
-    white = [255 255 255];
-    black = [0 0 0];
-    gray = [128 128 128];
-    % 인덱스 방식을 사용하면 색상 테이블에서 값을 가져오는데 그게 우리가 아는 RGB값이 아닐 가능성이 있다.
-    % 잘 없을 것 같긴 하지만, 일단 연습 및 휘도/색 관련 통제가 엄격하지 않아도 되면 RGB number 방식이 나은것 같다.
+    white = WhiteIndex(screenNumber);
+    black = BlackIndex(screenNumber);
+    gray = white / 2;
 
-    % 기본 설정 3
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray);
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
     Screen('TextSize', window, 24);
     HideCursor;
     Priority(MaxPriority(window));
 
-    % 가로, 세로, 중심 정보
     screenWidth = windowRect(3);
     screenHeight = windowRect(4);
     [centerX, centerY] = RectCenter(windowRect);
 
-    % 키 맵핑
+    % 키보드 설정
     spaceKey = KbName('space');
     escKey = KbName('ESCAPE');
     KbReleaseWait;
 
-    % 1. 사각형 격자 자극
-    gridSize = 400;
-    halfSizeOfGrid = gridSize / 2;
-    widthArray = (-halfSizeOfGrid) : halfSizeOfGrid;
-    [x, y] = meshgrid(widthArray, widthArray);
+    %% 정사각형 좌표판
+    gridSize = 400; % 정사각형 한 변의 길이
+    halfSizeOfGrid = gridSize / 2; % 나중 원형 그리드 반지름 미리 만들어둔다
+    widthArray = (-halfSizeOfGrid : halfSizeOfGrid); % -200~+200 대칭 벡터 (0 포함 401칸)
+    [x, y] = meshgrid(widthArray, widthArray); % 배열 두 개를 엮어 2차원 (x, y) 좌표판 생성
 
-    pixelsPerPeriod = 33;
-    gratingMatrix = sin(2 * pi * x / pixelsPerPeriod);
-    grayVal = 128;
-    grayscaleImageMatrix = grayVal + 127 * gratingMatrix;
+    pixelsPerPeriod = 33; % 흰줄 1개 + 검은줄 1개 가로 픽셀 (낮을수록 높은 SF)
+    gratingMatrix = sind(360 * x / pixelsPerPeriod); % x로 세로 줄무늬 계산 (33픽셀마다 사인파 1세트)
+    grayVal = 128; % 이미지 행렬 계산에 쓸 회색 스칼라
+    grayscaleImageMatrix = grayVal + 127 * gratingMatrix; % -1~+1을 1~255(검정~흰색) 밝기 범위로 변환
 
-    angle = 20;
-    gratingtex = Screen('MakeTexture', window, grayscaleImageMatrix);
-    dstRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY);
-    Screen('DrawTexture', window, gratingtex, [], dstRect, angle);
+    %% 사각 격자 출력 파트
+    angle = 20; % 0은 수직, 20은 오른쪽 20도 기울어짐
+    gratingtexture = Screen('MakeTexture', window, grayscaleImageMatrix); % 2차원 밝기 행렬을 GPU 텍스처로 등록
+    stimulusRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY); % 정사각형 틀을 화면 정중앙에 맞춤
+    Screen('DrawTexture', window, gratingtexture, [], stimulusRect, angle); % 전체 텍스처를 정중앙에 angle만큼 회전해 그림
+    % 하단 안내 문구 출력 및 화면 갱신
     DrawFormattedText(window, 'Press SPACE for next stimulus / ESC to exit', 'center', screenHeight * 0.85, white);
     Screen('Flip', window);
 
+    % 키보드 대기 (SPACE -> 다음 자극 / ESC -> 중단)
     RestrictKeysForKbCheck([spaceKey, escKey]);
     while true
         [~, ~, keyCode] = KbCheck;
@@ -67,16 +64,16 @@ try
     end
     RestrictKeysForKbCheck([]);
 
-    % 2. 원형 격자 자극
-    circleImg = grayscaleImageMatrix;
-    outsideMask = x.^2 + y.^2 > halfSizeOfGrid^2;
-    circleImg(outsideMask) = grayVal;
-    circleTex = Screen('MakeTexture', window, circleImg);
-    Screen('DrawTexture', window, circleTex, [], dstRect, angle);
-    DrawFormattedText(window, 'Press SPACE or ESC to exit', 'center', screenHeight * 0.85, white);
+    %% 원형 격자 출력 파트
+    circleImg = grayscaleImageMatrix; % 원본 복사
+    outsideMask = x.^2 + y.^2 > halfSizeOfGrid^2; % 반지름보다 바깥쪽 픽셀을 true로 골라냄
+    circleImg(outsideMask) = grayVal; % 원 밖인 칸만 배경 회색으로 칠함
+    circleTexture = Screen('MakeTexture', window, circleImg); % 원형으로 잘린 행렬을 GPU 텍스처로 등록
+    Screen('DrawTexture', window, circleTexture, [], stimulusRect, angle); % 사각 격자와 같은 위치·각도로 백버퍼에 그림
+    DrawFormattedText(window, 'Press SPACE or ESC to exit', 'center', screenHeight * 0.85, white); % 하단 종료 안내 문구 출력
     Screen('Flip', window);
 
-    % 키 입력 코드
+    % 종료 대기
     RestrictKeysForKbCheck([spaceKey, escKey]);
     while true
         [~, ~, keyCode] = KbCheck;
@@ -86,6 +83,7 @@ try
         end
     end
 
+    % 정상 종료
     RestrictKeysForKbCheck([]);
     Priority(0);
     fclose('all');

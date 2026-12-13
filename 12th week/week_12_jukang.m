@@ -56,6 +56,11 @@ try
     % -------------------------------------------------------------------------
     % [어디서 뭘 가져올지]
     %   - GratingDemo.m (L49-51: 도화지 크기·좌표 목록, L96: meshgrid 2D 좌표판)
+    gridSize = 400; 
+    halSizeofGrid = gridSize / 2;
+    widthArray = (-halSizeofGrid) : halSizeofGrid; % meshgrid를 만들때 사용하는 좌표 배열 
+    % 이 배열 이해안감. 감자봇아 이거 보면 좀 디테일한 설명해주셈. -붙이는것도 모르겠고 :을 하면 왜 배열이 되는지도 모르겠음. 
+    [x y] = meshgrid(widthArray, widthArray); % 401X401 좌표판
     %   - 본인 코드 11th week/jukang_11.m (L90: meshgrid로 2D 표 만든 방식)
     %   - 무시할 것: GratingDemo.m L42-46(가우시안용 변수), DriftDemo2.m L142(세로 1줄짜리 움직이는 방식)
     %
@@ -84,6 +89,11 @@ try
     %   - 무시할 것: GratingDemo.m L30-31, L101-102(파도 자체를 기울이는 tilt/a/b 계산 — 3단계에서
     %     네모 통째로 20도 돌릴 것이므로 여기선 x만 써서 곧은 세로 줄무늬만 만들면 훨씬 간단합니다)
     %   - 무시할 것: GratingDemo.m L115-120(가장자리가 흐린 가우시안 마스크)
+    pixelsPerPeriod = 33; % 한 주기(흰줄 + 검은줄)가 차지하는 픽셀 수 
+    spatialFrequency = 1 / pixelsPerPeriod; % 1픽셀 당 몇 주기가 들어가는지 
+    radiansPerPixel = spatialFrequency * (2 * pi); % 이건 이해 안감. 감자야 이거보면 자세한 해설좀 해주라. 
+    
+    gratingMatrix = sin(a*x+b*y); % -1에서 1사이 숫자가 반복되는 2차원 행렬
     %
     % [각 변수 의미 & 쉽게 바꿔도 되는 이름]
     %   - pixelsPerPeriod (-> stripeWidth 또는 periodPx): 흰줄 1개 + 검은줄 1개(1주기)의 폭(픽셀, 예: 33~40)
@@ -95,6 +105,9 @@ try
     %   - x 좌표를 sin 또는 cos에 넣어 -1(어두움) ~ 0(중간) ~ +1(밝음)로 부드럽게 물결치는 줄무늬
     %     설계도를 만드는 단계입니다. 아직 화면 출력용 0~255 밝기 숫자는 아닙니다.
 
+    grayVal = 128; % 위에서 정의한 gray는 1x3이라 스칼라를 만들었다. 
+    absoluteDifferenceBetweenWhiteAndGray = abs(white - gray);
+    grayscaleImageMatrix = gray + absoluteDifferenceBetweenWhiteAndGray * imageMatrix; % 감자야 이것도 이해 안간다. 좀 설명해주라. 
 
     % -------------------------------------------------------------------------
     % 3. 0~255 밝기 변환 & 20도 회전 출력
@@ -104,6 +117,7 @@ try
     %   - 텍스처 등록 & 회전 그리기: DriftDemo2.m (L81: angle, L148: MakeTexture, L209: DrawTexture 6번째 인자 angle)
     %   - 본인 코드 10th week/week10_Jukang.m (L59: MakeTexture, L95: 정중앙 사각형, L106: DrawTexture)
     %   - 무시할 것: GratingDemo.m L134(PutImage는 회전 불가), DriftDemo2.m L172-224(움직이는 while 루프·프레임 계산)
+    
     %
     % [각 변수 의미 & 쉽게 바꿔도 되는 이름]
     %   - grayVal = 128 (숫자 1개! 중요): 위 L22의 gray = [128 128 128]은 1x3 RGB 묶음이라
@@ -128,6 +142,20 @@ try
     %   - 본인 코드 10th week/week10_Jukang.m (L148-161: waitForSpace — ESC는 error로 즉시 종료, SPACE는 다음 진행)
     %   - 이 파일 아래쪽 '% 키 입력 코드' 블록 (while true + KbCheck + KbReleaseWait 기본 대기 구조)
     %   - 무시할 것: GratingDemo.m L146(KbWait는 아무 키나 통과), DriftDemo2.m L221(단순 KbCheck 중단)
+    function pressTime = waitForSpace(spaceKey, escKey)
+    RestrictKeysForKbCheck([spaceKey, escKey]);
+    while true
+        [~, pressTime, keyCode] = KbCheck;
+        if keyCode(escKey)
+            error('사용자에 의해 중단되었습니다.');
+        end
+        if keyCode(spaceKey)
+            KbReleaseWait;
+            break;
+        end
+    end
+    RestrictKeysForKbCheck([]);
+    end
     %
     % [각 변수 의미 & 쉽게 바꿔도 되는 이름]
     %   - spaceKey, escKey: 위 L39-40에 이미 만들어 둔 SPACE·ESC 키 번호

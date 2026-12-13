@@ -62,11 +62,9 @@ try
     % -------------------------------------------------------------------------
     % 2. 줄무늬 파도 만들기 및 0~255 밝기 변환
     % -------------------------------------------------------------------------
-    pixelsPerPeriod = 33;                                   % 흰줄+검은줄 1주기(파도 1회 반복)가 차지하는 폭(33픽셀)
-    spatialFrequency = 1 / pixelsPerPeriod;                 % 1픽셀 옆으로 갈 때 파도가 진행되는 주기 비율(1/33주기)
-    radiansPerPixel = spatialFrequency * (2 * pi);          % 1픽셀당 sin 각도 변화량(sin은 2*pi 라디안마다 한 바퀴 반복되므로 주기 비율에 2*pi를 곱함)
-    gratingMatrix = sin(radiansPerPixel * x);               % 가로 좌표 x에 픽셀당 각도를 곱해 sin에 넣어 -1~+1로 반복되는 세로 줄무늬 생성
+    pixelsPerPeriod = 33;                                   % 흰줄+검은줄 1주기(파도 1회 반복)가 차지하는 폭(33픽셀)        
     % (팁) 위 3줄(spatialFrequency~gratingMatrix)은 원하면 sin(2 * pi * x / pixelsPerPeriod) 한 줄로 줄여 쓸 수도 있음
+    gratingMatrix = sin(2 * pi * x / pixelsPerPeriod); % 하긴했는데 감자야 하나도 이해가 안간다 주석 달아서 이해시켜라 이코드 전체. 
     grayVal = 128;                                          % 2차원 행렬 계산용 회색 숫자 1개(1x3 RGB인 gray는 401x401 행렬과 크기가 안 맞아 스칼라로 따로 지정)
     grayscaleImageMatrix = grayVal + 127 * gratingMatrix;   % -1~+1 파도에 127을 곱해 -127~+127로 키우고 128을 더해 1~255 밝기 범위로 맞춤(128을 곱하면 최댓값이 256으로 초과됨)
 
@@ -78,6 +76,11 @@ try
     %   - DriftDemo2.m (L81: angle, L148: MakeTexture, L209: DrawTexture 6번째 인자 angle)
     %   - 본인 코드 10th week/week10_Jukang.m (L59: MakeTexture, L95: 정중앙 사각형, L106: DrawTexture)
     %   - 무시할 것: GratingDemo.m L134(PutImage는 회전 불가), DriftDemo2.m L172-224(움직이는 루프)
+    angle = 30;
+    gratingtex = Screen('MakeTexture', w, grating); % 격자를 gpu 텍스처로 저장 
+    Screen('DrawTexture', w, gratingtex, srcRect, dstRect, angle);
+    Screen('Flip', window)
+
     %
     % [채워 넣을 순서]
     %   1) MakeTexture: grayscaleImageMatrix를 Screen('MakeTexture', window, ...)로 텍스처에 등록

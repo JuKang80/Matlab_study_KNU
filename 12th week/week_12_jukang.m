@@ -16,9 +16,12 @@ try
     % 기본 설정 2
     screens = Screen('Screens');
     screenNumber = max(screens); 
-    white = WhiteIndex(screenNumber);
-    black = BlackIndex(screenNumber);
-    gray = white / 2;
+    % 색에 대한 처리는, 색 지각이나 휘도 관련 통제 요소가 필요한 것이 아니라면 RGB값으로 관리하는게 직관적이라 판단했다. 
+    white = [255 255 255];
+    black = [0 0 0];
+    gray = [128 128 128];
+    % 인덱스 방식을 사용하면 색상 테이블에서 값을 가져오는데 그게 우리가 아는 RGB값이 아닐 가능성이 있다. 
+    % 잘 없을 것 같긴 하지만, 일단 연습 및 휘도/색 관련 통제가 엄격하지 않아도 되면 RGB number 방식이 나은것 같다. 
     
     % 기본 설정 3
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray); 
@@ -41,6 +44,7 @@ try
     DrawFormattedText(window, 'Press SPACE or ESC to exit', 'center', 'center', white);
     Screen('Flip', window);
 
+
     % 여기에 12주차 구현
     % 1. 사각형 격자 자극을 구현해보세요.
     % [참고 1] edit GratingDemo (L29-35, L49-51, L101, L116, L143)
@@ -48,6 +52,9 @@ try
     % [참고 2] edit DriftDemo2 + 본인 코드 10th week/week10_Jukang.m (L58-59, L84-85, L106)
     %   - 배울 것: MakeTexture -> CenterRectOnPoint -> DrawTexture 6번째 인자(angle)로 사각형 전체 ~20도 회전
     %   - 주의: DriftDemo2의 움직이는 애니메이션 while 루프는 무시하고, 텍스처 생성·회전 그리기만 가져오기
+
+    [x y] = meshgrid(widthArrary, widthArrary);
+    
 
     % [1번 -> 2번 화면 전환 (SPACE로 다음, ESC로 즉시 종료)]
     %   - 흐름: 1번 자극 Flip -> SPACE 대기(누르면 2번으로 이동, ESC면 error로 catch 안전 종료 또는 break) -> 2번 자극 Flip -> 아래 최종 SPACE/ESC 대기 후 종료

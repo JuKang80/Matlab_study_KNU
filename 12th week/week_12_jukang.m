@@ -102,6 +102,9 @@ try
     %   - 본인 코드 11th week/jukang_11.m (L101: 거리 제곱 원 판별식, L131: 조건에 맞는 칸만 색 덮어쓰기)
     %   - 3단계의 MakeTexture -> DrawTexture(..., [], 위치변수, 20) -> Flip 구조 그대로 재사용
     %   - 무시할 것: GratingDemo.m L115-120, DriftDemo2.m L154-157(흐린 가우시안 원 — 과제는 경계가 뚜렷한 원)
+    cicleImg = grayscaleImageMatrix; 
+    insideMask = (cellCenterX - centerX).^2 + (cellCenterY - centerY).^2 <= radius^2; 
+    cellColors(blackMask) = black;
     %
     % [채워 넣을 순서]
     %   1) 행렬 복사: grayscaleImageMatrix를 새 변수(예: circleImg)에 복사해 원본 사각형 보존

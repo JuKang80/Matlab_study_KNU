@@ -106,8 +106,7 @@ try
     %     설계도를 만드는 단계입니다. 아직 화면 출력용 0~255 밝기 숫자는 아닙니다.
 
     grayVal = 128; % 위에서 정의한 gray는 1x3이라 스칼라를 만들었다. 
-    absoluteDifferenceBetweenWhiteAndGray = abs(white - gray);
-    grayscaleImageMatrix = gray + absoluteDifferenceBetweenWhiteAndGray * imageMatrix; % 감자야 이것도 이해 안간다. 좀 설명해주라. 
+    grayscaleImageMatrix = grayVal + 128 * gratingMatrix; % 감자야 이것도 이해 안간다. 좀 설명해주라. 
 
     % -------------------------------------------------------------------------
     % 3. 0~255 밝기 변환 & 20도 회전 출력
@@ -142,7 +141,6 @@ try
     %   - 본인 코드 10th week/week10_Jukang.m (L148-161: waitForSpace — ESC는 error로 즉시 종료, SPACE는 다음 진행)
     %   - 이 파일 아래쪽 '% 키 입력 코드' 블록 (while true + KbCheck + KbReleaseWait 기본 대기 구조)
     %   - 무시할 것: GratingDemo.m L146(KbWait는 아무 키나 통과), DriftDemo2.m L221(단순 KbCheck 중단)
-    function pressTime = waitForSpace(spaceKey, escKey)
     RestrictKeysForKbCheck([spaceKey, escKey]);
     while true
         [~, pressTime, keyCode] = KbCheck;
@@ -155,7 +153,6 @@ try
         end
     end
     RestrictKeysForKbCheck([]);
-    end
     %
     % [각 변수 의미 & 쉽게 바꿔도 되는 이름]
     %   - spaceKey, escKey: 위 L39-40에 이미 만들어 둔 SPACE·ESC 키 번호

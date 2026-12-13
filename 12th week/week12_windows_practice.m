@@ -48,7 +48,7 @@ try
     grayscaleImageMatrix = graVal + 127 * gratingMatrix; % 이것도 이해안됨 감자야. 큰일났다. 나 설득해라. 이해안됨. 
 
     %% 사각 격자 출력 파트 
-    angle 20; % 0이면 수직 줄무늬, 20은 오른쪽으로 20도 기울어짐, 90은 가로 방향으로 누웠고 -20은 왼쪽으로 20도 기울어진다. 
+    angle = 20; % 0이면 수직 줄무늬, 20은 오른쪽으로 20도 기울어짐, 90은 가로 방향으로 누웠고 -20은 왼쪽으로 20도 기울어진다.
     gratingtexture = Screen('MakeTexture', window, grayscaleImageMatrix); % 2차원 밝기 행렬을 GPU에 텍스쳐 이미지로 등록한다. MakeTexture + DrawTexture 조합은 원하는 각도로 회전할 수 있다. 
 
     stmulusRect = CenterRectOnPoint([0,0, gridSize, gridSize], centerX, centerY); % 정사각형 틀을 화면 정중앙에 맞춘다. 목표 사각형의 [left, top, right, bottom]을 계산한다. 

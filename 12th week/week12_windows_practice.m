@@ -41,11 +41,11 @@ try
     pixelsPerPeriod = 33; % 흰줄 1개 + 검은줄 1개가 차지하는 가로 픽셀. 숫자가 낮으면 촘촘하고 가늘어지고, 숫자가 굵으면 듬성듬성해진다. 즉 이 숫자가 낮으면 높은 SF, 높으면 낮은 SF이다. 
     gratingMatrix = sin(2 * pi * x / pixelsPerPeriod); % 가로 좌표 x만 이용해 세로 방향을 계산한다. y를 쓰면 가로 줄무늬가 된다. 
     % 이 수식 이해 안됨. 감자야. 큰일났다. 
-    graVal= 128; % 이미지 행렬 계산에 쓸 회색 스칼라이다. 
-    grayscaleImageMatrix = graVal + 127 * gratingMatrix; % 이것도 이해안됨 감자야. 큰일났다. 나 설득해라. 이해안됨. 
+    grayVal = 128; % 이미지 행렬 계산에 쓸 회색 스칼라이다.
+    grayscaleImageMatrix = grayVal + 127 * gratingMatrix; % 이것도 이해안됨 감자야. 큰일났다. 나 설득해라. 이해안됨.
 
     %% 사각 격자 출력 파트 
-    angle 20; % 0이면 수직 줄무늬, 20은 오른쪽으로 20도 기울어짐, 90은 가로 방향으로 누웠고 -20은 왼쪽으로 20도 기울어진다. 
+    angle = 20; % 0이면 수직 줄무늬, 20은 오른쪽으로 20도 기울어짐, 90은 가로 방향으로 누웠고 -20은 왼쪽으로 20도 기울어진다.
     gratingtexture = Screen('MakeTexture', window, grayscaleImageMatrix); % 2차원 밝기 행렬을 GPU에 텍스쳐 이미지로 등록한다. MakeTexture + DrawTexture 조합은 원하는 각도로 회전할 수 있다. 
 
     dstRect = CenterRectOnPointd([0,0, gridSize, gridSize], centerX, centerY); % 정사각형 틀을 화면 정중앙에 맞춘다. 목표 사각형의 [left, top, right, bottom]을 계산한다. 

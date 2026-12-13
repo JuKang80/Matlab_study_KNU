@@ -37,24 +37,24 @@ try
     widthArray = (-halfSizeOfGrid : halfSizeOfGrid); % -200부터 +200까지 1씩 커지는 벡터이다. 대칭이라 0이 중앙에 온다. 0 포함 총 칸 수는 401칸이다. 
     [x, y] = meshgrid(widthArray, widthArray); % 배열 두개를 엮어 파이썬으로 치면 1차원 배열 두개를 넣어 2차원 배열을 만든 결과와 유사하다. 그래서 (x, y)로 값을 가지게 된다. 
 
-    pixelsPerPeriod = 33; % 흰줄 1개 + 검은줄 1개가 차지하는 가로 픽셀. 숫자가 낮으면 촘촘하고 가늘어지고, 숫자가 굵으면 듬성듬성해진다. 즉 이 숫자가 낮으면 높은 SF, 높으면 낮은 SF이다. 
+    pixelsPerPeriod = 33; % 흰줄 1개 + 검은줄 1개가 차지하는 가로 픽셀. 숫자가 낮으면 촘촘하고 가늘어지고, 숫자가 크면 듬성듬성해진다. 즉 이 숫자가 낮으면 높은 SF, 높으면 낮은 SF이다.
     gratingMatrix = sind(360 * x / pixelsPerPeriod); % 가로 좌표 x만 이용해 세로 방향을 계산한다. y를 쓰면 가로 줄무늬가 된다. 
     % 사인파: 사인함수 형태로 부드럽게 반복되는 주기적인 파동
     % -1~1 사이로 흰색 <-> 회색 <-> 검정색이 부드럽게 반복되는 줄무늬를 그려야 한다. 
     % sind는 들어가는 숫자가 360 커질때 마다 -1 <-> 0 <-> +1 줄무늬 1세트를 반복한다. 
     % 현재 x에는 -200~+200 픽셀 번호가 있다. 그냥 sind(x)하면 360픽셀 가야 1세트인데 결국 줄무늬가 한개뿐이다. 
     % sind(10 * x)은 36픽셀마다 1세트이고, sind(360 * x / 33)은 33픽셀마다 1세트이다. 33은 pixelsPerPeriod의 값이다. 
-    graVal= 128; % 이미지 행렬 계산에 쓸 회색 스칼라이다. 
-    grayscaleImageMatrix = graVal + 127 * gratingMatrix; % 이것도 이해안됨 감자야. 큰일났다. 나 설득해라. 이해안됨. 
+    grayVal = 128; % 이미지 행렬 계산에 쓸 회색 스칼라이다.
+    grayscaleImageMatrix = grayVal + 127 * gratingMatrix; % gratingMatrix는 -1~+1 범위라 127을 곱해 -127~+127로 키운다.
+    % 여기에 회색 기준값 grayVal(128)을 더해 모니터 밝기 범위인 1~255(검정~흰색)로 바꾼다.
 
     %% 사각 격자 출력 파트 
     angle = 20; % 0이면 수직 줄무늬, 20은 오른쪽으로 20도 기울어짐, 90은 가로 방향으로 누웠고 -20은 왼쪽으로 20도 기울어진다.
     gratingtexture = Screen('MakeTexture', window, grayscaleImageMatrix); % 2차원 밝기 행렬을 GPU에 텍스쳐 이미지로 등록한다. MakeTexture + DrawTexture 조합은 원하는 각도로 회전할 수 있다. 
 
-    stmulusRect = CenterRectOnPoint([0,0, gridSize, gridSize], centerX, centerY); % 정사각형 틀을 화면 정중앙에 맞춘다. 목표 사각형의 [left, top, right, bottom]을 계산한다. 
-    % 감자야. 변수명 다른걸로 내가 이해할수 있게 제시해라. 뭐하려는건지 알겠다. 
+    stimulusRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY); % 정사각형 틀을 화면 정중앙에 맞춘다. 목표 사각형의 [left, top, right, bottom]을 계산한다.
 
-    Screen('DrawTexture', window, gratingtexture, [], dstRect, angle); % window에 gratingtexture를 그리는데 []를 통해 전체를 사용하고 dstRect가 화면 정중앙 목표 위치와 크기이고 angle만큼 회전시킨다.
+    Screen('DrawTexture', window, gratingtexture, [], stimulusRect, angle); % window에 gratingtexture를 그리는데 []를 통해 전체를 사용하고 stimulusRect가 화면 정중앙 목표 위치와 크기이고 angle만큼 회전시킨다.
 
     % 하단 안내 문구 출력 및 화면 갱신 
     DrawFormattedText(window, 'Press SPACE for next stimulus / ESC to exit', 'center', screenHeight * 0.85, white);
@@ -75,7 +75,7 @@ try
     RestrictKeysForKbCheck([]);
 
     circleImg = grayscaleImageMatrix; % 원본을 복사했다. 
-    outsideMask = x.^2 + y.^2 > halfSizeOfGrid^2; % 원 밖의 픽셀을 찾는 논리 행렬을 만든다. 원의 중심에서 특정 거리까지 반지름보다 큰 영역을 true로 골라낸다. "<="를 사용하면 원 안 회색이 지워진다. 
+    outsideMask = x.^2 + y.^2 > halfSizeOfGrid^2; % 원 밖의 픽셀을 찾는 논리 행렬을 만든다. 원의 중심에서 특정 거리까지 반지름보다 큰 영역을 true로 골라낸다. "<="를 사용하면 원 안쪽 줄무늬가 회색으로 덮여 지워진다.
     circleImg(outsideMask) = grayVal; % 원 밖인 칸만 골라 배경 회색으로 칠했다.  
     circleTexture = Screen('MakeTexture', window, circleImg); % GPU 텍스처로 원형으로 잘린 행렬을 등록한다. 
     Screen('DrawTexture', window, circleTexture, [], stimulusRect, angle); % 1번 사각형과 같은 위치, 같은 각도로 백버퍼에 그렸다. 

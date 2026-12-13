@@ -161,11 +161,11 @@ try
 
     % 가로 좌표 x만 이용해 세로 방향 줄무늬 파도를 계산합니다. (y를 쓰면 가로 줄무늬가 됩니다.)
     % 계산 순서 3단계:
-    %   1) x / pixelsPerPeriod          : 현재 픽셀 x가 파도 몇 주기째 위치인지 계산
-    %   2) 2 * pi * (x / pixelsPerPeriod): 1주기를 360도(2*pi 라디안) 각도로 변환
-    %   3) sin(...)                     : 각도를 -1(가장 어두움) ~ +1(가장 밝음) 사이의 부드러운 파도로 변환
-    % (참고: sin 대신 cos을 쓰면 줄무늬 위상이 1/4주기 이동해 정가운데가 회색 대신 가장 밝은 흰색이 됩니다.)
-    gratingMatrix = sin(2 * pi * x / pixelsPerPeriod);
+    %   1) x / pixelsPerPeriod           : 현재 픽셀 x가 파도 몇 주기째 위치인지 계산
+    %   2) 360 * (x / pixelsPerPeriod)   : 1주기를 360도(degree) 각도로 변환 (33픽셀마다 360도 = 줄무늬 1세트)
+    %   3) sind(...)                     : 도(degree) 단위 각도를 -1(가장 어두움) ~ +1(가장 밝음) 사이의 부드러운 파도로 변환
+    % (참고: sind 대신 cosd를 쓰면 줄무늬 위상이 1/4주기 이동해 정가운데가 회색 대신 가장 밝은 흰색이 됩니다.)
+    gratingMatrix = sind(360 * x / pixelsPerPeriod);
 
     % 2차원 이미지 행렬 계산에 쓸 중간 회색 스칼라(숫자 1개).
     % 1x3 RGB 벡터([128 128 128])는 401x401 2차원 행렬과 크기가 달라 바로 더할 수 없으므로
@@ -200,20 +200,20 @@ try
 
     % 2차원 밝기 행렬(grayscaleImageMatrix)을 그래픽카드(GPU)에 텍스처 이미지로 등록합니다.
     % 일반 PutImage는 회전이 안 되지만, MakeTexture + DrawTexture 조합은 원하는 각도로 즉시 회전할 수 있습니다.
-    gratingtex = Screen('MakeTexture', window, grayscaleImageMatrix);
+    gratingtexture = Screen('MakeTexture', window, grayscaleImageMatrix);
 
     % [0, 0, gridSize, gridSize] 크기의 정사각형 틀을 화면 정중앙(centerX, centerY)에 딱 맞춘
     % 목표 사각형 좌표 [좌, 상, 우, 하]를 계산합니다.
-    dstRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY);
+    stimulusRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY);
 
     % 등록한 사각형 격자 텍스처를 화면 뒷면 버퍼(백버퍼)에 그립니다.
     % 각 인자 의미:
-    %   1) window     : 그릴 대상 실험 창
-    %   2) gratingtex : 방금 만든 사각형 격자 텍스처 번호
-    %   3) []         : 원본 텍스처의 일부가 아니라 "전체"를 그대로 사용
-    %   4) dstRect    : 화면 정중앙의 목표 위치와 크기
-    %   5) angle      : 시계 방향 회전 각도(20도)
-    Screen('DrawTexture', window, gratingtex, [], dstRect, angle);
+    %   1) window         : 그릴 대상 실험 창
+    %   2) gratingtexture : 방금 만든 사각형 격자 텍스처 번호
+    %   3) []             : 원본 텍스처의 일부가 아니라 "전체"를 그대로 사용
+    %   4) stimulusRect   : 화면 정중앙의 목표 위치와 크기
+    %   5) angle          : 시계 방향 회전 각도(20도)
+    Screen('DrawTexture', window, gratingtexture, [], stimulusRect, angle);
 
     % 자극 아래쪽 여백에 조작 안내 문구를 백버퍼에 함께 그립니다.
     % - 'center'           : 가로 정중앙 정렬
@@ -282,12 +282,12 @@ try
     %    원 안쪽(false인 칸)의 줄무늬 밝기 값은 전혀 건드리지 않으므로 깨끗한 원형 격자만 남습니다.
     circleImg(outsideMask) = grayVal;
 
-    % 4) 원형으로 잘린 밝기 행렬(circleImg)을 새 GPU 텍스처(circleTex)로 등록합니다.
-    circleTex = Screen('MakeTexture', window, circleImg);
+    % 4) 원형으로 잘린 밝기 행렬(circleImg)을 새 GPU 텍스처(circleTexture)로 등록합니다.
+    circleTexture = Screen('MakeTexture', window, circleImg);
 
-    % 5) 1번 사각형과 같은 위치(dstRect), 같은 각도(angle = 20도)로 원형 텍스처를 백버퍼에 그립니다.
+    % 5) 1번 사각형과 같은 위치(stimulusRect), 같은 각도(angle = 20도)로 원형 텍스처를 백버퍼에 그립니다.
     %    (이전 Screen('Flip')이 백버퍼를 배경 회색으로 비워 두었으므로 1번 사각형과 겹치지 않습니다.)
-    Screen('DrawTexture', window, circleTex, [], dstRect, angle);
+    Screen('DrawTexture', window, circleTexture, [], stimulusRect, angle);
 
     % 6) 1번 자극과 동일하게 화면 하단 여백(screenHeight * 0.85)에 종료 안내 문구를 백버퍼에 함께 그립니다.
     DrawFormattedText(window, 'Press SPACE or ESC to exit', 'center', screenHeight * 0.85, white);

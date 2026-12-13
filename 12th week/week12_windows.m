@@ -39,14 +39,14 @@ try
     [x, y] = meshgrid(widthArray, widthArray);
 
     pixelsPerPeriod = 33;
-    gratingMatrix = sin(2 * pi * x / pixelsPerPeriod);
+    gratingMatrix = sind(360 * x / pixelsPerPeriod);
     grayVal = 128;
     grayscaleImageMatrix = grayVal + 127 * gratingMatrix;
 
     angle = 20;
-    gratingtex = Screen('MakeTexture', window, grayscaleImageMatrix);
-    dstRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY);
-    Screen('DrawTexture', window, gratingtex, [], dstRect, angle);
+    gratingtexture = Screen('MakeTexture', window, grayscaleImageMatrix);
+    stimulusRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY);
+    Screen('DrawTexture', window, gratingtexture, [], stimulusRect, angle);
     DrawFormattedText(window, 'Press SPACE for next stimulus / ESC to exit', 'center', screenHeight * 0.85, white);
     Screen('Flip', window);
 
@@ -68,8 +68,8 @@ try
     circleImg = grayscaleImageMatrix;
     outsideMask = x.^2 + y.^2 > halfSizeOfGrid^2;
     circleImg(outsideMask) = grayVal;
-    circleTex = Screen('MakeTexture', window, circleImg);
-    Screen('DrawTexture', window, circleTex, [], dstRect, angle);
+    circleTexture = Screen('MakeTexture', window, circleImg);
+    Screen('DrawTexture', window, circleTexture, [], stimulusRect, angle);
     DrawFormattedText(window, 'Press SPACE or ESC to exit', 'center', screenHeight * 0.85, white);
     Screen('Flip', window);
 

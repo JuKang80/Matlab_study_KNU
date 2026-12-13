@@ -215,7 +215,15 @@ try
     %   5) angle      : 시계 방향 회전 각도(20도)
     Screen('DrawTexture', window, gratingtex, [], dstRect, angle);
 
-    % 백버퍼에 그려 둔 1번 사각형 격자를 실제 모니터 화면에 한 번에 뒤집어 보여 줍니다.
+    % 자극 아래쪽 여백에 조작 안내 문구를 백버퍼에 함께 그립니다.
+    % - 'center'           : 가로 정중앙 정렬
+    % - screenHeight * 0.85: 화면 전체 높이의 85% 지점(하단 여백).
+    %                        400px 정사각형을 20도 회전해도 아래 끝이 창 높이의 약 82% 지점(800px 기준 ~656px)까지라
+    %                        격자 자극과 겹치지 않는 하단 여백에 안정적으로 배치됩니다.
+    % - white              : 회색 배경 위에서 또렷하게 읽히도록 흰색 텍스트로 출력
+    DrawFormattedText(window, 'Press SPACE for next stimulus / ESC to exit', 'center', screenHeight * 0.85, white);
+
+    % 백버퍼에 그려 둔 1번 사각형 격자와 하단 안내 문구를 실제 모니터 화면에 한 번에 뒤집어 보여 줍니다.
     % (이 줄이 없으면 메모리 속에만 그려지고 실제 화면에는 아무것도 나타나지 않습니다.)
     Screen('Flip', window);
 
@@ -281,7 +289,10 @@ try
     %    (이전 Screen('Flip')이 백버퍼를 배경 회색으로 비워 두었으므로 1번 사각형과 겹치지 않습니다.)
     Screen('DrawTexture', window, circleTex, [], dstRect, angle);
 
-    % 6) 완성된 2번 원형 격자를 모니터 화면에 출력합니다.
+    % 6) 1번 자극과 동일하게 화면 하단 여백(screenHeight * 0.85)에 종료 안내 문구를 백버퍼에 함께 그립니다.
+    DrawFormattedText(window, 'Press SPACE or ESC to exit', 'center', screenHeight * 0.85, white);
+
+    % 7) 완성된 2번 원형 격자와 하단 안내 문구를 모니터 화면에 한 번에 출력합니다.
     Screen('Flip', window);
 
 

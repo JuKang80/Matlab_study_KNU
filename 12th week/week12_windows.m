@@ -47,6 +47,7 @@ try
     gratingtex = Screen('MakeTexture', window, grayscaleImageMatrix);
     dstRect = CenterRectOnPoint([0, 0, gridSize, gridSize], centerX, centerY);
     Screen('DrawTexture', window, gratingtex, [], dstRect, angle);
+    DrawFormattedText(window, 'Press SPACE for next stimulus / ESC to exit', 'center', screenHeight * 0.85, white);
     Screen('Flip', window);
 
     % SPACE로 다음 자극 전환 / ESC로 중단
@@ -69,6 +70,7 @@ try
     circleImg(outsideMask) = grayVal;
     circleTex = Screen('MakeTexture', window, circleImg);
     Screen('DrawTexture', window, circleTex, [], dstRect, angle);
+    DrawFormattedText(window, 'Press SPACE or ESC to exit', 'center', screenHeight * 0.85, white);
     Screen('Flip', window);
 
     % SPACE 또는 ESC 키로 종료 대기

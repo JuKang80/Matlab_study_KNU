@@ -1,124 +1,118 @@
-% [선택 과제]
-% 1. 아래 사이트를 참고하여 Stepping feet motion illusion을 구현하세요.
-% https://michaelbach.de/ot/mot-feetLin/index.html
-% 2. 아래 사이트를 참고하여 Mainz-Linez illusion을 구현하세요.
-% https://michaelbach.de/ot/mot-MainzLinez/index.html
+% 13주차 과제 - Cross-OS (Intel Mac / Windows 겸용: Stepping feet 착시 -> Mainz-Linez 착시)
 
-%% =========================================================================
-% [PTB Boilerplate - Cross-OS (macOS / Windows 겸용) 통합 기본 템플릿]
-% ismac / ispc 자동 분기로 Intel Mac과 Windows PC에서 바로 실행할 수 있는 뼈대 파일입니다.
-% (9주차 표준: KbCheck, ifi 예약 Flip, ESC 세이프 세이브 포함)
-%
-% ※ 참고할 만한 최신 PTB-3 실험 템플릿 (구조/설계 구경용):
-%    - https://github.com/GidonFrischkorn/ExpTemplate-PTB3 (행동 인지실험 표준 템플릿)
-%    - https://github.com/cpp-lln-lab/CPP_PTB              (행동·EEG·fMRI 모듈형 프레임워크)
-%    - https://github.com/JnsLns/ptb_experiment_template   (정신물리학 실험 템플릿)
-% =========================================================================
-
-%% [Part 1] 기본 환경 초기화 및 OS 자동 감지 설정
 clear;
 clc;
 close all;
 sca;
 
-% -------------------------------------------------------------------------
-% ★ [실험 실행 전 확인 항목]
-% -------------------------------------------------------------------------
-subjectID = 'S01'; % 피험자 ID (CSV 파일명 및 데이터 열에 자동 기록)
-
-% [난수 시드 초기화 — 필요 시 주석 해제]
-% MATLAB은 재시작할 때마다 같은 난수 순서(시드 0)로 시작합니다.
-% 실행마다 다른 랜덤 순서가 필요할 때 아래 줄의 주석을 해제하세요.
-% rng('shuffle');
-
 % OS별 환경 설정 (Intel Mac / Windows / 기타 OS)
 if ismac && strcmp(computer('arch'), 'maci64')
-    % [Intel Mac 설정] 4종 호환 세팅 + 창 모드
+    % Intel Mac 설정 (4종 호환 세팅 + 창 모드)
     Screen('Preference', 'SkipSyncTests', 2);
     Screen('Preference', 'TextRenderer', 0);
     Screen('Preference', 'VisualDebugLevel', 1);
     Screen('Preference', 'ConserveVRAM', 64);
     openWindowRect = [0, 0, 1280, 800];
 elseif ispc
-    % [Windows 설정] 전체 화면 (본 실험 정밀 검사 시 SkipSyncTests를 0으로 변경)
+    % Windows 설정 (전체 화면)
     Screen('Preference', 'SkipSyncTests', 1);
     openWindowRect = [];
 else
-    % [기타 OS(Apple Silicon Mac, Linux 등) 설정]
+    % 기타 OS(Apple Silicon Mac, Linux 등) 설정
     Screen('Preference', 'SkipSyncTests', 1);
     openWindowRect = [];
 end
 
-% PTB 기본 환경 초기화 (키보드 명칭 통일, 0~255 색상 체계 유지)
 PsychDefaultSetup(1);
 
 try
-    % ---------------------------------------------------------------------
-    % 1-1. 모니터 번호 및 기본 색상값 정의
-    % ---------------------------------------------------------------------
-    screens      = Screen('Screens');
+    % 화면 및 기본 색상 설정
+    screens = Screen('Screens');
     screenNumber = max(screens);
-    white        = WhiteIndex(screenNumber);
-    black        = BlackIndex(screenNumber);
-    gray         = white / 2;
+    white = WhiteIndex(screenNumber);
+    black = BlackIndex(screenNumber);
+    gray = white / 2;
 
-    % ---------------------------------------------------------------------
-    % 1-2. 실험 화면 창 열기 (OS별 openWindowRect 적용)
-    % ---------------------------------------------------------------------
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect);
-
-    Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA'); % 알파블렌딩
-    Screen('TextSize', window, 24); % 기본 폰트 크기 설정
-    HideCursor;                     % 실험 중 마우스 커서 숨기기
-
-    % 실험 타이밍 정밀도를 위해 프로세스 우선순위 상향 (종료 시 Priority(0)로 원복)
+    Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+    Screen('TextSize', window, 24);
+    HideCursor;
     Priority(MaxPriority(window));
 
-    % ---------------------------------------------------------------------
-    % 1-3. 화면 해상도, 중앙 좌표 및 모니터 1프레임 시간(ifi) 추출
-    % ---------------------------------------------------------------------
-    screenWidth  = windowRect(3);
+    screenWidth = windowRect(3);
     screenHeight = windowRect(4);
     [centerX, centerY] = RectCenter(windowRect);
-    ifi = Screen('GetFlipInterval', window); % 1프레임 갱신 간격(초)
 
-    %% [Part 2] 실험 설정, 키보드 및 결과 기록 변수 정의
-    totalTrials = 10;                    % 전체 시행 횟수
-    restTrials  = floor(totalTrials / 2);% 절반 지점 휴식 기준
-
-    % [패턴 1: 실험 시작 전 조건표(Design Matrix) 사전 생성 예시 — 필요 시 주석 해제]
-    % 루프 안에서 randi로 즉석 생성하면 조건이 쏠릴 수 있으므로, 시작 전에 미리 만들어 섞습니다.
-    % (단일 조건) conds = repmat([100, 200], 1, totalTrials / 2);
-    %             trialConds = conds(randperm(length(conds)));
-    % (복합 조건) [S, C] = ndgrid([100, 200], ["red", "blue"]);
-    %             design = table(repmat(S(:), 5, 1), repmat(C(:), 5, 1), 'VariableNames', {'크기', '색상'});
-    %             design = design(randperm(height(design)), :);
-
-    % 자주 쓰는 키 이름 미리 정의
+    % 키보드 설정
     spaceKey = KbName('space');
-    escKey   = KbName('ESCAPE');
-
-    % 중앙 응시점(+) 좌표 미리 정의
-    fixCoords = [-15, 15, 0, 0; 0, 0, -15, 15];
-
-    % [패턴 2: 결과 폴더(data/) 자동 생성 및 struct 기반 기록 준비]
-    % fullfile을 쓰면 Mac('/')과 Windows('\') 경로 구분자를 자동으로 맞춰줍니다.
-    dataDir = fullfile(pwd, 'data');
-    if ~isfolder(dataDir)
-        mkdir(dataDir);
-    end
-    logData = struct([]); % 이름표(필드명)로 기록하면 열 순서 실수를 방지할 수 있음
-
-    % 실험 시작 전 눌려 있던 키 잔여 입력 방지
+    bKey = KbName('b');
+    escKey = KbName('ESCAPE');
     KbReleaseWait;
+    RestrictKeysForKbCheck([spaceKey, bKey, escKey]);
 
-    %% [Part 3] 시작 안내 화면
-    Screen('FillRect', window, gray);
-    DrawFormattedText(window, 'Press SPACE to start', 'center', 'center', white);
-    Screen('Flip', window);
+    %% 1. Stepping feet motion illusion
+    % 격자와 발 색 (원본 0~1 값을 0~255로 환산)
+    colorBarLight = [242, 242, 242]; % 밝은 막대 0.95
+    colorBarDark = [13, 13, 13];     % 어두운 막대 0.05
+    colorFootLight = [247, 247, 0];  % 노란 발 (0.97, 0.97, 0)
+    colorFootDark = [0, 0, 166];     % 파란 발 (0, 0, 0.65)
 
-    RestrictKeysForKbCheck([spaceKey, escKey]);
+    % 원본 Step 모양 기본값
+    feetWidth = 60;
+    feetHeight = 24;
+    barsPerFoot = 8;
+    barWidth = feetWidth / barsPerFoot; % 7.5 px
+    speed = 2;                          % 실제 이동 속도 = speed * 10 px/s
+
+    feetPos = 0;      % 두 발의 왼쪽 x 좌표
+    polarity = 1;     % 이동 방향 (+1 오른쪽, -1 왼쪽)
+    lastT = GetSecs;  % 이전 프레임 시각
+
     while true
+        % 경과 시간(dt)만큼 두 발을 같은 속도로 이동
+        nowT = GetSecs;
+        dt = nowT - lastT;
+        lastT = nowT;
+        feetPos = feetPos + polarity * speed * dt * 10;
+
+        % 좌우 벽에 닿으면 방향 반전
+        if feetPos <= 0
+            polarity = 1;
+        end
+        if feetPos + feetWidth > screenWidth
+            polarity = -1;
+        end
+
+        % 배경
+        Screen('FillRect', window, gray);
+
+        % 세로 격자: 왼쪽부터 어두운 막대, 밝은 막대 순으로 번갈아 그림
+        % 다른 방법: 격자를 한 번 Screen('MakeTexture')로 구워 두고 DrawTexture로 그려도 된다.
+        isDark = false;
+        for x = 0 : barWidth : screenWidth
+            isDark = ~isDark;
+            if isDark
+                barColor = colorBarDark;
+            else
+                barColor = colorBarLight;
+            end
+            Screen('FillRect', window, barColor, [x, 0, x + barWidth, screenHeight]);
+        end
+
+        % 두 발: 파란 발(위), 노란 발(아래)을 같은 feetPos로 그림
+        % 다른 방법: Wiggle 모양은 Screen('FillPoly')의 평행사변형으로 구현할 수 있다.
+        Screen('FillRect', window, colorFootDark, ...
+            [feetPos, 80, feetPos + feetWidth, 80 + feetHeight]);
+        Screen('FillRect', window, colorFootLight, ...
+            [feetPos, screenHeight - 80 - feetHeight, feetPos + feetWidth, screenHeight - 80]);
+
+        % 하단 안내 문구 (격자 위에서도 잘 보이도록 회색 띠를 깔고 출력)
+        Screen('FillRect', window, gray, [0, screenHeight - 60, screenWidth, screenHeight]);
+        DrawFormattedText(window, 'SPACE: Next illusion / ESC: Exit', 'center', screenHeight - 38, white);
+
+        Screen('Flip', window);
+
+        % 키 입력: ESC 즉시 중단, SPACE 다음 착시로 이동
         [~, ~, keyCode] = KbCheck;
         if keyCode(escKey)
             error('사용자에 의해 중단되었습니다.');
@@ -128,110 +122,123 @@ try
             break;
         end
     end
-    RestrictKeysForKbCheck([]);
 
-    %% [Part 4] 메인 실험 루프 (응시점 -> 자극 제시 & 응답 -> 기록 -> 휴식)
-    for trial = 1:totalTrials
-        KbReleaseWait; % 이전 시행 키 잔여(Carryover) 방지
+    %% 2. Mainz-Linez illusion
+    % 원본 기본값 (angle = 90도 기준 세로선 6개, 빨간 공 6개, 검은 X 3개)
+    speed = 60;       % 각속도 계수 (speed / 60 rad/s)
+    angle = 90;       % 전체 회전 각도(도)
+    amplitude = 20;   % 사인파 선의 진폭(px)
+    lineWidth = 5;    % 흰 선의 굵기(px)
+    radius = 15;      % 빨간 공 반지름(px)
+    colorBall = [255, 0, 0]; % 빨간 공
 
-        % 1. 응시점 제시 (0.5초)
-        Screen('FillRect', window, gray);
-        Screen('DrawLines', window, fixCoords, 3, white, [centerX, centerY]);
-        t = Screen('Flip', window);
+    % 가로·세로 중 짧은 변을 기준으로 잡아 모든 요소가 화면 안에 들어오게 함
+    stageHalf = min(centerX, centerY);
+    period = 2 * round(stageHalf / 5); % 사인파 한 주기 길이
+    stageSize = stageHalf * 0.8;       % 무대 반폭
 
-        % 2. 자극 그리기 및 예약 Flip (응시점 0.5초 후 출력, 실제 출력 시각 기록)
-        % TODO: 과제에 맞는 자극(도형/텍스트 등)을 여기에 작성하세요.
-        Screen('FillRect', window, gray);
-        DrawFormattedText(window, sprintf('Trial %d / %d\n\nPress SPACE to respond (ESC to exit)', trial, totalTrials), ...
-            'center', 'center', white);
-        stimOnset = Screen('Flip', window, t + 0.5 - 0.5 * ifi);
+    lineYs = [-0.9, -0.6, -0.3, 0.3, 0.6, 0.9] * stageSize; % 회전 전 기준선 6개
+    lineX = -stageSize : 2 : stageSize - 2;            % 선 샘플 x 좌표 (2 px 간격)
 
-        % 3. 응답 대기 루프 (RT 측정 루프 안에는 WaitSecs 금지)
-        RestrictKeysForKbCheck([spaceKey, escKey]);
-        while true
-            [~, secs, keyCode] = KbCheck;
-            if keyCode(escKey)
-                error('사용자에 의해 중단되었습니다.');
+    isLineVisible = true;  % SPACE로 선 보이기/숨기기
+    isBallsFront = true;   % B로 공/선 앞뒤 순서 반전
+    prevSpaceDown = false;
+    prevBDown = false;
+    t0 = GetSecs;
+
+    % 회전 좌표 (x, y) -> PTB 화면 좌표 변환
+    % screenX = centerX + x*cosd(angle) + y*sind(angle)
+    % screenY = centerY + x*sind(angle) - y*cosd(angle)
+    % 다른 방법: Screen('glTranslate') / glRotate / glScale로 원본 CTM을 그대로 재현할 수 있다.
+    cosA = cosd(angle);
+    sinA = sind(angle);
+
+    while true
+        t = GetSecs - t0;
+        ballPos = stageSize * sin((speed / 60) * t); % 모든 공이 같은 x(회전 전)로 이동
+
+        Screen('FillRect', window, gray); % 배경
+
+        % 흰 사인파 선 6개와 빨간 공 6개
+        for i = 1:numel(lineYs)
+            yLine = lineYs(i);
+
+            % 선 좌표 (회전 전 -> 화면)
+            yPre = yLine + amplitude * sin(2 * pi * lineX / period);
+            uLine = lineX * cosA + yPre * sinA;
+            vLine = -lineX * sinA + yPre * cosA;
+            lineXY = [centerX + uLine; centerY - vLine];
+
+            % DrawLines는 두 열씩 한 선분으로 그리므로, 점을 이어 붙여 연속 곡선 행렬을 만든다
+            lineSeg = zeros(2, 2 * (size(lineXY, 2) - 1));
+            lineSeg(:, 1:2:end) = lineXY(:, 1:end-1);
+            lineSeg(:, 2:2:end) = lineXY(:, 2:end);
+
+            % 공 중심 좌표 (회전 전 (ballPos, yLine) -> 화면)
+            uBall = ballPos * cosA + yLine * sinA;
+            vBall = -ballPos * sinA + yLine * cosA;
+            ballCX = centerX + uBall;
+            ballCY = centerY - vBall;
+            ballRect = [ballCX - radius, ballCY - radius, ballCX + radius, ballCY + radius];
+
+            % isBallsFront이면 선을 먼저, 아니면 공을 먼저 그려 앞뒤 순서를 바꿈
+            if isBallsFront && isLineVisible
+                Screen('DrawLines', window, lineSeg, lineWidth, white);
             end
-            if keyCode(spaceKey)
-                rt = secs - stimOnset; % 반응시간 = 키 입력 시각 - 자극 실제 출력 시각
-                KbReleaseWait;
-                break;
+            Screen('FillOval', window, colorBall, ballRect);
+            if ~isBallsFront && isLineVisible
+                Screen('DrawLines', window, lineSeg, lineWidth, white);
             end
         end
-        RestrictKeysForKbCheck([]);
 
-        % 4. 시행 결과 1행 기록 (struct 필드명 = CSV 열 이름)
-        % 정답여부는 문자열('correct'/'wrong')보다 숫자 1(정답)/0(오답)으로 기록해야
-        % 추후 평균(mean)으로 정답률을 바로 계산하고 SPSS/R/Python 분석에 쓰기 좋습니다.
-        isCorrect = 1; % TODO: 실제 과제 판정 조건에 따라 1(정답) 또는 0(오답) 대입
-        logData(trial).피험자ID   = string(subjectID);
-        logData(trial).시행번호   = trial;
-        logData(trial).반응시간_초 = rt;
-        logData(trial).정답여부   = isCorrect;
+        % 검은 X 3개 (회전 전 (0,0), (+stageSize,0), (-stageSize,0) -> 화면 세로 배열)
+        s = radius * 0.5 / sqrt(2);
+        xCenters = [0, stageSize, -stageSize];
+        for i = 1:numel(xCenters)
+            cxPre = xCenters(i);
+            cyPre = 0;
 
-        % 5. 절반 지점 휴식 화면
-        if trial == restTrials && trial < totalTrials
-            Screen('FillRect', window, gray);
-            DrawFormattedText(window, 'Break Time! Press SPACE to continue', 'center', 'center', white);
-            Screen('Flip', window);
+            % X의 두 대각선 끝점 (회전 전 좌표)
+            p1x = [cxPre - s, cxPre + s];
+            p1y = [cyPre - s, cyPre + s];
+            p2x = [cxPre - s, cxPre + s];
+            p2y = [cyPre + s, cyPre - s];
 
-            RestrictKeysForKbCheck([spaceKey, escKey]);
-            while true
-                [~, ~, keyCode] = KbCheck;
-                if keyCode(escKey)
-                    error('사용자에 의해 중단되었습니다.');
-                end
-                if keyCode(spaceKey)
-                    KbReleaseWait;
-                    break;
-                end
-            end
-            RestrictKeysForKbCheck([]);
+            % 회전 후 PTB 좌표로 변환
+            p1 = [centerX + p1x * cosA + p1y * sinA; ...
+                  centerY + p1x * sinA - p1y * cosA];
+            p2 = [centerX + p2x * cosA + p2y * sinA; ...
+                  centerY + p2x * sinA - p2y * cosA];
+            Screen('DrawLines', window, p1, 2, black);
+            Screen('DrawLines', window, p2, 2, black);
         end
+
+        % 하단 안내 문구
+        DrawFormattedText(window, 'SPACE: Lines ON/OFF / B: Balls Front/Back / ESC: Exit', ...
+            'center', screenHeight - 30, white);
+
+        Screen('Flip', window);
+
+        % 키 입력: ESC 즉시 중단, SPACE와 B는 눌린 순간에만 토글
+        [~, ~, keyCode] = KbCheck;
+        if keyCode(escKey)
+            error('사용자에 의해 중단되었습니다.');
+        end
+        if keyCode(spaceKey) && ~prevSpaceDown
+            isLineVisible = ~isLineVisible;
+        end
+        if keyCode(bKey) && ~prevBDown
+            isBallsFront = ~isBallsFront;
+        end
+        prevSpaceDown = keyCode(spaceKey);
+        prevBDown = keyCode(bKey);
     end
-
-    %% [Part 5] 종료 안내 화면 (예약 Flip으로 2.0초 유지)
-    Screen('FillRect', window, gray);
-    DrawFormattedText(window, 'Experiment Finished! Thank you.', 'center', 'center', white);
-    tEnd = Screen('Flip', window);
-    Screen('FillRect', window, gray);
-    Screen('Flip', window, tEnd + 2.0 - 0.5 * ifi);
-
-    %% [Part 6] 정상 결과 저장 (data/ 폴더 + UTF-8 + 타임스탬프 덮어쓰기 방지)
-    if ~isempty(logData)
-        % 'AsArray', true: 1시행만 기록되어도 안전하게 표(table)로 변환
-        resultTable = struct2table(logData, 'AsArray', true);
-        timeStr     = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-        fileName    = fullfile(dataDir, sprintf('%s_result_%s.csv', subjectID, timeStr));
-        writetable(resultTable, fileName, 'Encoding', 'UTF-8');
-    end
-
-    %% [Part 7] 정상 종료 및 자원 해제
-    % (참고: 추후 function 기반 본 실험 코드를 작성할 때는 onCleanup으로 자동화 가능)
-    RestrictKeysForKbCheck([]);
-    Priority(0);
-    fclose('all');
-    sca;
-    ShowCursor;
-    disp('Experiment successfully finished');
 
 catch info
-    % [패턴 3: 실패-안전 복구] 저장보다 화면·커서·키 잠금·우선순위 복구를 무조건 먼저 실행
     RestrictKeysForKbCheck([]);
     Priority(0);
     fclose('all');
     sca;
     ShowCursor;
-
-    % ESC 중단 또는 에러 발생 시에도 그때까지 기록된 결과 안전 저장
-    if exist('logData', 'var') && ~isempty(logData)
-        resultTable = struct2table(logData, 'AsArray', true);
-        timeStr     = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-        fileName    = fullfile(dataDir, sprintf('%s_result_%s_aborted.csv', subjectID, timeStr));
-        writetable(resultTable, fileName, 'Encoding', 'UTF-8');
-        fprintf('중단 전까지의 결과가 저장되었습니다: %s\n', fileName);
-    end
-
     rethrow(info);
 end

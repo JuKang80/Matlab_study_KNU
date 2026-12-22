@@ -20,8 +20,8 @@ try
     [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect);
     HideCursor;
 
-    [screenWidth, ~] = Screen('WindowSize', window);
-    [~, centerY] = RectCenter(windowRect);
+    screenWidth = windowRect(3);
+    [centerX, centerY] = RectCenter(windowRect);
     escKey = KbName('ESCAPE');
     KbReleaseWait;
     RestrictKeysForKbCheck(escKey);
@@ -29,36 +29,31 @@ try
     barWidth = 10;
     feetWidth = 60;
     feetHeight = 24;
-    speed = 30;
+    speed = 5;
     blue = [0, 0, 166];
     yellow = [255, 255, 0];
 
     pixelsPerPeriod = 2 * barWidth;
-    x = (0 : screenWidth - 1) + 0.5;
+    x = 1 : screenWidth;
     gratingMatrix = sind(360 * x / pixelsPerPeriod);
     gratingImg = white * (gratingMatrix < 0) + black * (gratingMatrix >= 0);
     gratingTexture = Screen('MakeTexture', window, gratingImg);
 
     baseFoot = SetRect(0, 0, feetWidth, feetHeight);
-    footOffsetY = 80 - feetHeight / 2;
+    footOffsetY = 80;
     topFoot = CenterRectOnPointd(baseFoot, feetWidth / 2, centerY - footOffsetY);
     bottomFoot = CenterRectOnPointd(baseFoot, feetWidth / 2, centerY + footOffsetY);
-    footColors = [blue; yellow]';
 
     feetX = 0;
     moveDirection = 1;
-    vbl = Screen('Flip', window);
 
     while true
         Screen('DrawTexture', window, gratingTexture, [], windowRect, 0, 0);
-        footRects = [OffsetRect(topFoot, feetX, 0); OffsetRect(bottomFoot, feetX, 0)]';
-        Screen('FillRect', window, footColors, footRects);
+        Screen('FillRect', window, blue, OffsetRect(topFoot, feetX, 0));
+        Screen('FillRect', window, yellow, OffsetRect(bottomFoot, feetX, 0));
+        Screen('Flip', window);
 
-        nextVbl = Screen('Flip', window);
-        dt = nextVbl - vbl;
-        vbl = nextVbl;
-
-        feetX = feetX + moveDirection * speed * dt;
+        feetX = feetX + moveDirection * speed;
         if feetX <= 0
             moveDirection = 1;
         elseif feetX + feetWidth >= screenWidth

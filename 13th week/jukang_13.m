@@ -35,6 +35,10 @@ try
     % feetHeight & footOffsetY: 발 두께·간격이 가시성을 바꾸며, 두 발 사이 중앙을 바라볼수록 착시가 강해짐
     % blue / yellow 명도: 흑·백 막대와의 명도 대비가 착시의 핵심 (둘 다 중간 회색으로 두거나 강한 테두리를 주면 착시 소멸)
     % speed: 값이 클수록 빨라지고, 낮출수록 번갈아 내딛는 지각이 더 또렷해짐
+    % [참고: Wiggle 평행사변형 변형] 위 두 꼭짓점을 아래 두 꼭짓점보다 slant만큼 기울여 FillPoly(Nx2 행렬)로 그림
+    % slant = 10; w = feetWidth / 2; yTop = centerY - 140; yBot = centerY - 20;
+    % pts = [feetX + slant, yTop; feetX + slant + w, yTop; feetX + w, yBot; feetX, yBot];
+    % Screen('FillPoly', window, blue, pts);
 
     % 12주차 구현 참고
 

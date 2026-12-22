@@ -1,4 +1,8 @@
-clear; clc; close all; sca;
+clear; 
+clc; 
+close all; 
+sca;
+
 
 if ismac
     Screen('Preference', 'SkipSyncTests', 2);

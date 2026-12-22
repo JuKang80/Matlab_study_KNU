@@ -37,8 +37,8 @@ try
     % speed: 값이 클수록 빨라지고, 낮출수록 번갈아 내딛는 지각이 더 또렷해짐
     % [참고: Wiggle 평행사변형 변형] 위 두 꼭짓점을 아래 두 꼭짓점보다 slant만큼 기울여 FillPoly(Nx2 행렬)로 그림
     % slant = 10; w = feetWidth / 2; yTop = centerY - 140; yBot = centerY - 20;
-    % pts = [feetX + slant, yTop; feetX + slant + w, yTop; feetX + w, yBot; feetX, yBot];
-    % Screen('FillPoly', window, blue, pts);
+    % topFootPoints = [feetX + slant, yTop; feetX + slant + w, yTop; feetX + w, yBot; feetX, yBot];
+    % Screen('FillPoly', window, blue, topFootPoints); % 아래쪽 노란 발도 y만 바꿔 bottomFootPoints로 동일하게 그림
 
     % 12주차 구현 참고
 

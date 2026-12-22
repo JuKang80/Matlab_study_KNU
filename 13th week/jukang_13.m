@@ -24,6 +24,7 @@ try
     KbReleaseWait;
     RestrictKeysForKbCheck(escKey);
 
+    
     % 자극 파라미터 설정 
     barWidth = 10; % 세로 줄무니 막대 1칸의 가로 길이
     feetWidth = 60; % 발(움직이는것) 가로 폭. 홀수

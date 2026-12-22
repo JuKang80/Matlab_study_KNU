@@ -32,11 +32,7 @@ try
     speed = 5; % 발이 한번에 움직이는 속도
     blue = [0, 0, 166]; % 위쪽 어두운 발 
     yellow = [255, 255, 0]; % 아래쪽 밝은 발
-    tilt = 15;
-    % [파라미터 변화 효과] barWidth vs feetWidth: 짝수 배(60/10=6)면 번갈아 내딛는 Step, 홀수 배(50/10=5)면 벌레처럼 늘었다 줄어듦 (Bach의 Wiggle은 막대 회전이 아닌 발 도형을 평행사변형으로 바꾼 변형)
-    % feetHeight & footOffsetY: 발 두께·간격이 가시성을 바꾸며, 두 발 사이 중앙을 바라볼수록 착시가 강해짐
-    % blue / yellow 명도: 흑·백 막대와의 명도 대비가 착시의 핵심 (둘 다 중간 회색으로 두거나 강한 테두리를 주면 착시 소멸)
-    % speed: 값이 클수록 빨라지고, 낮출수록 번갈아 내딛는 지각이 더 또렷해짐
+    tilt = 15; %
 
     % 12주차 구현 참고
 
@@ -55,21 +51,17 @@ try
     % basefoot 사각형 중심을 발 너비의 절반만큼, 가운데에서 80px 위로 오게
     bottomFoot = CenterRectOnPointd(baseFoot, feetWidth / 2, centerY + footOffsetY);
     % basefoot 사각형 중심을 발 너비의 절반만큼, 가운데에서 80px 아래로 오게
-    topY1 = centerY - footOffsetY - feetHeight / 2;
-    topY2 = centerY - footOffsetY + feetHeight / 2;
-    bottomY1 = centerY + footOffsetY - feetHeight / 2;
-    bottomY2 = centerY + footOffsetY + feetHeight / 2;
 
     feetX = 0; % 왼쪽 끝에서 출발
     moveDirection = 1; % 이동 방향에 대한 부호. +1이면 오른쪽 이동, -1이면 왼쪽 이동
-    useWiggle = false;
-    spaceWasDown = false;
+    useWiggle = false; % 스페이스를 누르면 ~를 통해 wiggle 사용이 된다.
+    spaceWasDown = false; % 스페이스바 눌렸는지 기억하게 해서 딱 한번 눌린것만 입력받는다.
 
     while true
         Screen('DrawTexture', window, gratingTexture, [], windowRect, 0, 0); % 배경 그리기
         if useWiggle
-            topFootPoints = [feetX + tilt, topY1; feetX + tilt + feetWidth, topY1; feetX + feetWidth, topY2; feetX, topY2];
-            bottomFootPoints = [feetX + tilt, bottomY1; feetX + tilt + feetWidth, bottomY1; feetX + feetWidth, bottomY2; feetX, bottomY2];
+            topFootPoints = [feetX + tilt, topFoot(2); feetX + tilt + feetWidth, topFoot(2); feetX + feetWidth, topFoot(4); feetX, topFoot(4)];
+            bottomFootPoints = [feetX + tilt, bottomFoot(2); feetX + tilt + feetWidth, bottomFoot(2); feetX + feetWidth, bottomFoot(4); feetX, bottomFoot(4)];
             Screen('FillPoly', window, blue, topFootPoints);
             Screen('FillPoly', window, yellow, bottomFootPoints);
         else
@@ -78,7 +70,7 @@ try
         end
         Screen('Flip', window);
 
-        feetX = feetX + moveDirection * speed;
+        feetX = feetX + moveDirection * speed; % 이동방향과 얼마나 움직이는지 결정한다.
         if feetX <= 0
             moveDirection = 1; % 0보다 작아지면 다시 오른쪽으로 간다
         elseif feetX + feetWidth >= screenWidth % 오른쪽에 박으면 왼쪽으로 방향을 튼다. 

@@ -61,11 +61,16 @@ try
         Screen('DrawTexture', window, gratingTexture, [], windowRect, 0, 0); % 배경 그리기
         if useWiggle
             topFootPoints = [feetX + tilt, topFoot(2); feetX + tilt + feetWidth, topFoot(2); feetX + feetWidth, topFoot(4); feetX, topFoot(4)];
+            % 위의 발 평행사변형 꼭짓점 4개(위쪽 두점만 tilt만큼 이동)
             bottomFootPoints = [feetX + tilt, bottomFoot(2); feetX + tilt + feetWidth, bottomFoot(2); feetX + feetWidth, bottomFoot(4); feetX, bottomFoot(4)];
+            % 아래 발 평행사변형 꼭짓점 4개(위쪽 두점만 tilt만큼 이동)
             Screen('FillPoly', window, blue, topFootPoints);
+            % 파란 발을 그린다
             Screen('FillPoly', window, yellow, bottomFootPoints);
+            % 노란 발을 그린다
         else
             Screen('FillRect', window, blue, OffsetRect(topFoot, feetX, 0)); % 파란 발을 feetX만큼 옮겨서 칠한다.
+            % Offset(원본사각형, x이동량, y이동량)
             Screen('FillRect', window, yellow, OffsetRect(bottomFoot, feetX, 0)); % 노란 발을 feetX만큼 옮겨서 칠한다.
         end
         Screen('Flip', window);

@@ -21,8 +21,9 @@ try
     screenHeight = windowRect(4);
     [~, centerY] = RectCenter(windowRect);
     escKey = KbName('ESCAPE');
+    spaceKey = KbName('space');
     KbReleaseWait;
-    RestrictKeysForKbCheck(escKey);
+    RestrictKeysForKbCheck([escKey, spaceKey]);
 
     % 자극 파라미터 설정 
     barWidth = 10; % 세로 줄무늬 막대 1칸의 가로 길이
@@ -31,14 +32,11 @@ try
     speed = 5; % 발이 한번에 움직이는 속도
     blue = [0, 0, 166]; % 위쪽 어두운 발 
     yellow = [255, 255, 0]; % 아래쪽 밝은 발
+    slant = 15;
     % [파라미터 변화 효과] barWidth vs feetWidth: 짝수 배(60/10=6)면 번갈아 내딛는 Step, 홀수 배(50/10=5)면 벌레처럼 늘었다 줄어듦 (Bach의 Wiggle은 막대 회전이 아닌 발 도형을 평행사변형으로 바꾼 변형)
     % feetHeight & footOffsetY: 발 두께·간격이 가시성을 바꾸며, 두 발 사이 중앙을 바라볼수록 착시가 강해짐
     % blue / yellow 명도: 흑·백 막대와의 명도 대비가 착시의 핵심 (둘 다 중간 회색으로 두거나 강한 테두리를 주면 착시 소멸)
     % speed: 값이 클수록 빨라지고, 낮출수록 번갈아 내딛는 지각이 더 또렷해짐
-    % [참고: Wiggle 평행사변형 변형] 위 두 꼭짓점을 아래 두 꼭짓점보다 slant만큼 기울여 FillPoly(Nx2 행렬)로 그림
-    % slant = 10; w = feetWidth / 2; yTop = centerY - 140; yBot = centerY - 20;
-    % topFootPoints = [feetX + slant, yTop; feetX + slant + w, yTop; feetX + w, yBot; feetX, yBot];
-    % Screen('FillPoly', window, blue, topFootPoints); % 아래쪽 노란 발도 y만 바꿔 bottomFootPoints로 동일하게 그림
 
     % 12주차 구현 참고
 
@@ -57,14 +55,27 @@ try
     % basefoot 사각형 중심을 발 너비의 절반만큼, 가운데에서 80px 위로 오게
     bottomFoot = CenterRectOnPointd(baseFoot, feetWidth / 2, centerY + footOffsetY);
     % basefoot 사각형 중심을 발 너비의 절반만큼, 가운데에서 80px 아래로 오게
+    topY1 = centerY - footOffsetY - feetHeight / 2;
+    topY2 = centerY - footOffsetY + feetHeight / 2;
+    bottomY1 = centerY + footOffsetY - feetHeight / 2;
+    bottomY2 = centerY + footOffsetY + feetHeight / 2;
 
     feetX = 0; % 왼쪽 끝에서 출발
     moveDirection = 1; % 이동 방향에 대한 부호. +1이면 오른쪽 이동, -1이면 왼쪽 이동
+    useWiggle = false;
+    spaceWasDown = false;
 
     while true
         Screen('DrawTexture', window, gratingTexture, [], windowRect, 0, 0); % 배경 그리기
-        Screen('FillRect', window, blue, OffsetRect(topFoot, feetX, 0)); % 파란 발을 feetX만큼 옮겨서 칠한다.
-        Screen('FillRect', window, yellow, OffsetRect(bottomFoot, feetX, 0)); % 노란 발을 feetX만큼 옮겨서 칠한다. 
+        if useWiggle
+            topFootPoints = [feetX + slant, topY1; feetX + slant + feetWidth, topY1; feetX + feetWidth, topY2; feetX, topY2];
+            bottomFootPoints = [feetX + slant, bottomY1; feetX + slant + feetWidth, bottomY1; feetX + feetWidth, bottomY2; feetX, bottomY2];
+            Screen('FillPoly', window, blue, topFootPoints);
+            Screen('FillPoly', window, yellow, bottomFootPoints);
+        else
+            Screen('FillRect', window, blue, OffsetRect(topFoot, feetX, 0)); % 파란 발을 feetX만큼 옮겨서 칠한다.
+            Screen('FillRect', window, yellow, OffsetRect(bottomFoot, feetX, 0)); % 노란 발을 feetX만큼 옮겨서 칠한다.
+        end
         Screen('Flip', window);
 
         feetX = feetX + moveDirection * speed;
@@ -79,6 +90,10 @@ try
         if keyCode(escKey)
             break;
         end
+        if keyCode(spaceKey) && ~spaceWasDown
+            useWiggle = ~useWiggle;
+        end
+        spaceWasDown = keyCode(spaceKey);
     end
 
     RestrictKeysForKbCheck([]); 

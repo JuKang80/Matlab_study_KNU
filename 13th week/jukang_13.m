@@ -29,11 +29,11 @@ try
     barWidth = 20; % 세로 줄무늬 막대 1칸의 가로 길이
     feetWidth = 80; % 발(움직이는것) 가로 폭. 짝수
     feetHeight = 24; % 발의 세로 높이
-    speed = 12; % 발이 한번에 움직이는 속도
+    speed = 4; % 발이 한번에 움직이는 속도
     blue = [0, 0, 166]; % 위쪽 어두운 발 
     yellow = [255, 255, 0]; % 아래쪽 밝은 발
-    tilt = 15; %
-    wiggleWidth = 30;
+    tilt = 50; %
+    wiggleWidth = 20;
     wiggleHeight = 80;
 
     % 12주차 구현 참고
@@ -68,7 +68,7 @@ try
             bottomY2 = centerY + footOffsetY + wiggleHeight / 2;
             topFootPoints = [feetX + tilt, topY1; feetX + tilt + wiggleWidth, topY1; feetX + wiggleWidth, topY2; feetX, topY2];
             % 위의 발 평행사변형 꼭짓점 4개(위쪽 두점만 tilt만큼 이동)
-            bottomFootPoints = [feetX + tilt, bottomY1; feetX + tilt + wiggleWidth, bottomY1; feetX + wiggleWidth, bottomY2; feetX, bottomY2];
+            bottomFootPoints = [feetX, bottomY1; feetX + wiggleWidth, bottomY1; feetX + tilt + wiggleWidth, bottomY2; feetX + tilt, bottomY2];
             % 아래 발 평행사변형 꼭짓점 4개(위쪽 두점만 tilt만큼 이동)
             Screen('FillPoly', window, blue, topFootPoints);
             % 파란 발을 그린다
@@ -82,7 +82,7 @@ try
         Screen('Flip', window);
 
         feetX = feetX + moveDirection * speed; % 이동방향과 얼마나 움직이는지 결정한다.
-        if useWiggle, activeWidth = wiggleWidth; else, activeWidth = feetWidth; end
+        if useWiggle, activeWidth = wiggleWidth + tilt; else, activeWidth = feetWidth; end
         if feetX <= 0
             moveDirection = 1; % 0보다 작아지면 다시 오른쪽으로 간다
         elseif feetX + activeWidth >= screenWidth % 오른쪽에 박으면 왼쪽으로 방향을 튼다.

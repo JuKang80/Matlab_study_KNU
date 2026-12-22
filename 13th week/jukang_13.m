@@ -13,7 +13,7 @@ try
     white = WhiteIndex(screenNumber); 
     black = BlackIndex(screenNumber);
     gray = white / 2;
-    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect);
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, []);
     HideCursor; %  커서 숨김
 
     % 모니터 좌표 및 키보드 설정
@@ -25,10 +25,10 @@ try
     RestrictKeysForKbCheck(escKey);
 
     % 자극 파라미터 설정 
-    barWidth = 10; % 세로 줄무니 막대 1칸의 가로 길이
-    feetWidth = 60; % 발(움직이는것) 가로 폭. 홀수
+    barWidth = 10; % 세로 줄무늬 막대 1칸의 가로 길이
+    feetWidth = 60; % 발(움직이는것) 가로 폭. 짝수
     feetHeight = 24; % 발의 세로 높이
-    speed = 30; % 발이 한번에 움직이는 속도
+    speed = 5; % 발이 한번에 움직이는 속도
     blue = [0, 0, 166]; % 위쪽 어두운 발 
     yellow = [255, 255, 0]; % 아래쪽 밝은 발
 
@@ -49,19 +49,17 @@ try
     % basefoot 사각형 중심을 발 너비의 절반만큼, 가운데에서 80px 위로 오게
     bottomFoot = CenterRectOnPointd(baseFoot, feetWidth / 2, centerY + footOffsetY);
     % basefoot 사각형 중심을 발 너비의 절반만큼, 가운데에서 80px 아래로 오게
-    footColors = [blue; yellow]'; % Screen('FillRect')에서 사각형 여러개를 넘길떄, 열마다 [R;G;B]라서 transpose를 했다. 
 
     feetX = 0; % 왼쪽 끝에서 출발
     moveDirection = 1; % 이동 방향에 대한 부호. +1이면 오른쪽 이동, -1이면 왼쪽 이동
 
     while true
         Screen('DrawTexture', window, gratingTexture, [], windowRect, 0, 0); % 배경 그리기
-        Screen('FillRect', window, blue, OffsetRect(topFoot, feetX, 0)); % 파란 발을 feeX만큼 옮겨서 칠한다. 
+        Screen('FillRect', window, blue, OffsetRect(topFoot, feetX, 0)); % 파란 발을 feetX만큼 옮겨서 칠한다.
         Screen('FillRect', window, yellow, OffsetRect(bottomFoot, feetX, 0)); % 노란 발을 feetX만큼 옮겨서 칠한다. 
+        Screen('Flip', window);
 
-        Screen('FillRect', window, footColors, footRects); % 파란발과 노란발 두개 한번에 칠하기
-
-        feetX = feetX + moveDirection * speed
+        feetX = feetX + moveDirection * speed;
         if feetX <= 0
             moveDirection = 1; % 0보다 작아지면 다시 오른쪽으로 간다
         elseif feetX + feetWidth >= screenWidth % 오른쪽에 박으면 왼쪽으로 방향을 튼다. 

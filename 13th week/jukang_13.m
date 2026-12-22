@@ -32,7 +32,7 @@ try
     speed = 5; % 발이 한번에 움직이는 속도
     blue = [0, 0, 166]; % 위쪽 어두운 발 
     yellow = [255, 255, 0]; % 아래쪽 밝은 발
-    slant = 15;
+    tilt = 15;
     % [파라미터 변화 효과] barWidth vs feetWidth: 짝수 배(60/10=6)면 번갈아 내딛는 Step, 홀수 배(50/10=5)면 벌레처럼 늘었다 줄어듦 (Bach의 Wiggle은 막대 회전이 아닌 발 도형을 평행사변형으로 바꾼 변형)
     % feetHeight & footOffsetY: 발 두께·간격이 가시성을 바꾸며, 두 발 사이 중앙을 바라볼수록 착시가 강해짐
     % blue / yellow 명도: 흑·백 막대와의 명도 대비가 착시의 핵심 (둘 다 중간 회색으로 두거나 강한 테두리를 주면 착시 소멸)
@@ -68,8 +68,8 @@ try
     while true
         Screen('DrawTexture', window, gratingTexture, [], windowRect, 0, 0); % 배경 그리기
         if useWiggle
-            topFootPoints = [feetX + slant, topY1; feetX + slant + feetWidth, topY1; feetX + feetWidth, topY2; feetX, topY2];
-            bottomFootPoints = [feetX + slant, bottomY1; feetX + slant + feetWidth, bottomY1; feetX + feetWidth, bottomY2; feetX, bottomY2];
+            topFootPoints = [feetX + tilt, topY1; feetX + tilt + feetWidth, topY1; feetX + feetWidth, topY2; feetX, topY2];
+            bottomFootPoints = [feetX + tilt, bottomY1; feetX + tilt + feetWidth, bottomY1; feetX + feetWidth, bottomY2; feetX, bottomY2];
             Screen('FillPoly', window, blue, topFootPoints);
             Screen('FillPoly', window, yellow, bottomFootPoints);
         else

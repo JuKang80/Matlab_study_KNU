@@ -71,7 +71,7 @@ try
             bottomY2 = centerY + footOffsetY + wiggleHeight / 2;
             topFootPoints = [feetX + tilt, topY1; feetX + tilt + wiggleWidth, topY1; feetX + wiggleWidth, topY2; feetX, topY2];
             % 위의 발 평행사변형 꼭짓점 4개(위쪽 두점만 tilt만큼 이동)
-            bottomFootPoints = [feetX, bottomY1; feetX + wiggleWidth, bottomY1; feetX + tilt + wiggleWidth, bottomY2; feetX + tilt, bottomY2];
+            bottomFootPoints = [feetX + tilt, bottomY1; feetX + tilt + wiggleWidth, bottomY1; feetX + wiggleWidth, bottomY2; feetX, bottomY2];
             % 아래 발 평행사변형 꼭짓점 4개(위쪽 두점만 tilt만큼 이동)
             Screen('FillPoly', window, blue, topFootPoints);
             % 파란 발을 그린다

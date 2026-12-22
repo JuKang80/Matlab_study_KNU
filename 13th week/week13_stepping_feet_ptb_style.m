@@ -60,7 +60,6 @@ try
 
         feetX = feetX + moveDirection * speed * dt;
         if feetX <= 0
-            if moveDirection == -1, break; end % TEMP DEBUG: 1회 왕복 후 자동 종료
             moveDirection = 1;
         elseif feetX + feetWidth >= screenWidth
             moveDirection = -1;

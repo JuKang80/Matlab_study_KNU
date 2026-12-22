@@ -33,6 +33,8 @@ try
     blue = [0, 0, 166]; % 위쪽 어두운 발 
     yellow = [255, 255, 0]; % 아래쪽 밝은 발
     tilt = 15; %
+    wiggleWidth = 30;
+    wiggleHeight = 80;
 
     % 12주차 구현 참고
 
@@ -60,9 +62,13 @@ try
     while true
         Screen('DrawTexture', window, gratingTexture, [], windowRect, 0, 0); % 배경 그리기
         if useWiggle
-            topFootPoints = [feetX + tilt, topFoot(2); feetX + tilt + feetWidth, topFoot(2); feetX + feetWidth, topFoot(4); feetX, topFoot(4)];
+            topY1 = centerY - footOffsetY - wiggleHeight / 2;
+            topY2 = centerY - footOffsetY + wiggleHeight / 2;
+            bottomY1 = centerY + footOffsetY - wiggleHeight / 2;
+            bottomY2 = centerY + footOffsetY + wiggleHeight / 2;
+            topFootPoints = [feetX + tilt, topY1; feetX + tilt + wiggleWidth, topY1; feetX + wiggleWidth, topY2; feetX, topY2];
             % 위의 발 평행사변형 꼭짓점 4개(위쪽 두점만 tilt만큼 이동)
-            bottomFootPoints = [feetX + tilt, bottomFoot(2); feetX + tilt + feetWidth, bottomFoot(2); feetX + feetWidth, bottomFoot(4); feetX, bottomFoot(4)];
+            bottomFootPoints = [feetX + tilt, bottomY1; feetX + tilt + wiggleWidth, bottomY1; feetX + wiggleWidth, bottomY2; feetX, bottomY2];
             % 아래 발 평행사변형 꼭짓점 4개(위쪽 두점만 tilt만큼 이동)
             Screen('FillPoly', window, blue, topFootPoints);
             % 파란 발을 그린다
@@ -76,9 +82,10 @@ try
         Screen('Flip', window);
 
         feetX = feetX + moveDirection * speed; % 이동방향과 얼마나 움직이는지 결정한다.
+        if useWiggle, activeWidth = wiggleWidth; else, activeWidth = feetWidth; end
         if feetX <= 0
             moveDirection = 1; % 0보다 작아지면 다시 오른쪽으로 간다
-        elseif feetX + feetWidth >= screenWidth % 오른쪽에 박으면 왼쪽으로 방향을 튼다. 
+        elseif feetX + activeWidth >= screenWidth % 오른쪽에 박으면 왼쪽으로 방향을 튼다.
             moveDirection = -1;
         end
 

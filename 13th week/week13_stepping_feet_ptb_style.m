@@ -1,5 +1,6 @@
 % 13주차 PTB-3 관용 참고본 - Stepping feet 착시 (Intel Mac / Windows 겸용)
-% 참고 공식 PsychDemos: edit DriftDemo2 (VBL Flip 루프), PsychDemos/PsychTutorials/DriftingMaskedGratingTutorial.m (OffsetRect), PsychDemos/ProceduralGarboriumDemo.m (CenterRectOnPointd)
+% 12주차(week_12_jukang.m) 격자 텍스처 방식 재활용 + PTB-3 Rect/VBL 헬퍼
+% 참고 공식 PsychDemos: edit DriftDemo2 (MakeTexture + VBL Flip 루프), PsychDemos/PsychTutorials/DriftingMaskedGratingTutorial.m (OffsetRect), PsychDemos/ProceduralGarboriumDemo.m (CenterRectOnPointd)
 
 clear; clc; close all; sca;
 
@@ -19,24 +20,28 @@ try
     screenNumber = max(Screen('Screens'));          % 외부 모니터 우선 선택
     white = WhiteIndex(screenNumber);
     black = BlackIndex(screenNumber);
-    [window, windowRect] = Screen('OpenWindow', screenNumber, white, openWindowRect); % 흰 배경 창 (Flip마다 흰 바탕 유지)
+    gray = white / 2;
+    [window, windowRect] = Screen('OpenWindow', screenNumber, gray, openWindowRect); % 회색 기본 배경으로 창 열기
     HideCursor;
 
-    [screenWidth, screenHeight] = Screen('WindowSize', window); % 창 가로·세로 크기(px)
+    [screenWidth, ~] = Screen('WindowSize', window); % 창 가로 크기(px)
     [~, centerY] = RectCenter(windowRect);          % 화면 세로 중심 y 좌표
     escKey = KbName('ESCAPE');                      % ESC 키 코드
     KbReleaseWait;
     RestrictKeysForKbCheck(escKey);                 % ESC 키만 감지하도록 제한
 
-    barWidth = 10;                                  % 세로 막대 폭(px)
+    barWidth = 10;                                  % 세로 막대 1칸 폭(px)
     feetWidth = 60;                                 % 발 가로 폭(px, 막대 폭의 짝수 배)
     feetHeight = 24;                                % 발 세로 높이(px)
     speed = 30;                                     % 이동 속도(px/s)
     blue = [0, 0, 166];                             % 위쪽 어두운 발 색(RGB)
     yellow = [255, 255, 0];                         % 아래쪽 밝은 발 색(RGB)
 
-    barX = 0 : 2 * barWidth : screenWidth - 1;      % 검은 막대 왼쪽 x 좌표들 (흰 막대 1칸씩 건너뜀)
-    barRects = [barX; zeros(size(barX)); barX + barWidth; repmat(screenHeight, size(barX))]; % 4xN 행렬 [L; T; R; B] (열 하나 = 검은 막대 하나)
+    pixelsPerPeriod = 2 * barWidth;                 % 검은줄 1개 + 흰줄 1개 주기(px) (12주차 격자 방식 재활용)
+    x = (0 : screenWidth - 1) + 0.5;                % 픽셀 중심 x 좌표 (0·180도 경계 겹침 방지)
+    gratingMatrix = sind(360 * x / pixelsPerPeriod); % 12주차와 동일한 세로 사인파 계산
+    gratingImg = white * (gratingMatrix < 0) + black * (gratingMatrix >= 0); % 사인파 부호로 흑/백 사각파 변환
+    gratingTexture = Screen('MakeTexture', window, gratingImg); % 1행 격자 행렬을 GPU 텍스처로 등록
 
     baseFoot = SetRect(0, 0, feetWidth, feetHeight); % 원점 기준 발 크기 사각형 [0, 0, w, h]
     footOffsetY = 80 - feetHeight / 2;              % 화면 중심에서 각 발 중심까지의 세로 거리
@@ -49,7 +54,7 @@ try
     vbl = Screen('Flip', window);                   % 루프 시작 전 첫 VBL 시각 기록
 
     while true
-        Screen('FillRect', window, black, barRects); % 검은 막대 전체를 1회 호출로 그리기
+        Screen('DrawTexture', window, gratingTexture, [], windowRect, 0, 0); % 1행 격자 텍스처를 화면 전체 세로로 늘려 그리기 (filterMode=0 선명 유지)
         footRects = [OffsetRect(topFoot, feetX, 0); OffsetRect(bottomFoot, feetX, 0)]'; % 두 발을 feetX만큼 이동해 4x2 행렬로 합침
         Screen('FillRect', window, footColors, footRects); % 파랑·노랑 두 발을 1회 호출로 그리기
 

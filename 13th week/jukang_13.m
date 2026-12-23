@@ -26,13 +26,13 @@ try
     RestrictKeysForKbCheck([escKey, spaceKey]);
 
     % 자극 파라미터 설정 
-    barWidth = 20; % 세로 줄무늬 막대 1칸의 가로 길이
-    feetWidth = 80; % 발(움직이는것) 가로 폭. 짝수
+    barWidth = 50; % 세로 줄무늬 막대 1칸의 가로 길이
+    feetWidth = 160; % 발(움직이는것) 가로 폭. 짝수
     feetHeight = 24; % 발의 세로 높이
-    speed = 4; % 발이 한번에 움직이는 속도
+    speed = 1; % 발이 한번에 움직이는 속도
     blue = [0, 0, 166]; % 위쪽 어두운 발 
     yellow = [255, 255, 0]; % 아래쪽 밝은 발
-    tilt = 50; %
+    tilt = 50; 
     wiggleWidth = 20;
     wiggleHeight = 80;
 

@@ -33,7 +33,7 @@
 % [그림] 자극 예시: Final Test.pdf p.2 참고
 %
 % -------------------------------------------------------------------------
-% [참고] 자가 설계 가이드: 14th week/final_test_self_design_guide.md (문제 2)
+% [참고] 자가 설계 가이드: 14th week/final_2_weather_prediction_guide.md
 % [공통 안내 - Final Test.pdf p.4 <실험 문제에 대한 추가 정보>]
 % - 가능한 조건과 실험 상황이 pseudorandom 및 counterbalance되는지 확인하기
 % - 데이터 파일도 저장

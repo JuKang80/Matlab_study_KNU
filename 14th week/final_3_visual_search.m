@@ -39,4 +39,4 @@
 % [그림] Fig. 1 Schematic description of Experiment 1: Final Test.pdf p.3 참고
 %
 % -------------------------------------------------------------------------
-% [참고] 자가 설계 가이드: 14th week/final_test_self_design_guide.md (문제 3)
+% [참고] 자가 설계 가이드: 14th week/final_3_visual_search_guide.md

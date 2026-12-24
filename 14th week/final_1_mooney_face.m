@@ -7,4 +7,4 @@
 % 1.4. 변환된 Mooney face를 jpg file로 저장한다.
 %
 % -------------------------------------------------------------------------
-% [참고] 자가 설계 가이드: 14th week/final_test_self_design_guide.md (문제 1)
+% [참고] 자가 설계 가이드: 14th week/final_1_mooney_face_guide.md

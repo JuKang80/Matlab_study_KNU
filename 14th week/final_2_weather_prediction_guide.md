@@ -116,3 +116,45 @@
 - [ ] **ESC 중단 안전 저장 확인:** 도중에 `ESC`를 눌렀을 때 화면·커서·키 잠금이 정상 복구되고 `_aborted.csv`가 유실 없이 저장되는지 확인했다.
 - [ ] **발표용 축소 스위치 분리:** 본 실험 640시행 전체가 정상 동작함을 먼저 검증한 뒤, 상단 파라미터 1~2개만 바꿔 발표용으로 축소 실행할 수 있게 분리했다.
 - [ ] **OS 분기 & 로컬 MATLAB/PTB GUI 실행 검증:** 8개 선분 패턴 모양(PDF p.2 대비), 2,000/250/500/250ms 및 기저선 3,000ms 타이밍, 응답 타임아웃 처리를 로컬 MATLAB에서 직접 실행해 확인한다.
+
+---
+
+## 6. 참고할 수 있는 온라인 공개 코드·데모
+
+> **확인 범위 (2026-12-28):** 아래 링크를 전부 열어 HTTP 200 응답을 확인했고, 각 저장소의 파일 목록과 본문(`WeatherPredictionTask_Aspe.m`, `settings_WeatherPredictionTask_ASPE.m`, `WeatherPredictionTask01.m`, `settings_WeatherPredictionTask01.m`, `David_Pilot_4WPT.m`, 각 `readme` 등)을 직접 읽었습니다. LICENSE 파일이 없는 저장소는 **"라이선스 표시 없음"**으로 적었습니다. 헤드리스 환경이라 MATLAB/PTB-3 실행 검증은 하지 못했습니다.
+
+### 6-1. 한눈에 보기 (강한 순)
+
+| 순 | 구분 | 저장소 · 파일 | 라이선스 | 마지막 커밋 | 이 과제와 맞는 점 / 다른 점 |
+|---|---|---|---|---|---|
+| ① | PTB-3 완전한 Weather Prediction 과제 | [dirl75/WeatherPredictionTask — `WeatherPredictionTask_Aspe.m`](https://github.com/dirl75/WeatherPredictionTask/blob/main/version2018/Scripts_Experimental_Task/WeatherPredictionTask_Aspe.m) | 표시 없음 | 2026-07-23 | PTB-3 창·8개 자극(2칸 도형 조합)·최대 2초 응답·2초 피드백·블록 휴식·`.mat`/`.txt` 저장. 스페인어 안내문, 50시행×6블록, 자극당 결과 고정(결정적), EyeLink 기본 꺼짐 |
+| ② | 같은 코드 계열 + 분석 (MIT) | [phenomenafromdata/WeatherPredictionTask-01 — `WeatherPredictionTask01.m`](https://github.com/phenomenafromdata/WeatherPredictionTask-01/blob/main/RunTask_WPT01/WeatherPredictionTask01.m) | MIT | 2026-01-15 | ①과 같은 설정·과제 코드 + EyeLink 보정 스크립트·행동/동공 분석 스크립트. 실행 진입 파일에 작성자 로컬 경로가 남아 있음 |
+| ③ | PTB-3 과제 코드 (일부 파일 누락) | [davidsmith1993/WeatherPredictionTaskDissExp — `David_Pilot_4WPT.m`](https://github.com/davidsmith1993/WeatherPredictionTaskDissExp/blob/master/David_Pilot_4WPT.m) | 표시 없음 | 2019-10-09 | Psychtoolbox 기반 50시행 블록 과제·반응·피드백 함수 다수. 필수 보조 함수 일부가 레포에 없고 자극도 도형 카드가 아닌 Gabor 계열 |
+| — | 공개 코드 없음 (확인한 범위) | Knowlton et al. (1994) 4장 카드·14조합·90/10~10/90 확률 원형 그대로의 MATLAB/PTB 구현 | — | — | GitHub 검색·MathWorks File Exchange·OSF에서 찾지 못했습니다. 확률 조건·기저선·640시행 타임라인은 본인이 설계해야 합니다 |
+
+### 6-2. 무엇이 들어 있나 (어느 부분을 볼 것인가)
+
+**① dirl75/WeatherPredictionTask (2026 IJPP 논문 부속 코드; Kumaran et al., 2007 패러다임 복제)**
+- 위치: `version2018/Scripts_Experimental_Task/`
+  - `WeatherPredictionTask_Aspe.m` — 본 과제 루프. `Screen('OpenWindow')` → `FrameOval` 고정점 → 3칸 슬롯 중 2칸 도형(`Screen('PutImage')`로 PNG) → `Screen('Flip')` → 최대 2초 `KbCheck` 응답 대기 → 피드백(Sun/Rain 이미지) → 다음 시행. `S`=SUN, `L`=RAIN, `SPACE`=진행, `ESCAPE`=중단 확인.
+  - `settings_WeatherPredictionTask_ASPE.m` — 8개 자극 `Form_pairs`(Triangle/Star/Ellipse/Square/Empty 3칸 조합), `Weather` 8개(S/R 각 4개), 50시행 블록을 `randperm`으로 섞되 **인접 시행 같은 자극 금지**, 블록 6개, `ITI_s=2`·`Wait_time_s=2`·`Feedback_durat_s=2`·`Wait_time_between_blocks_s=60`.
+  - `GetSubjectInfo_Weather.m`(참가자 정보 입력창), `saveBehavData_Weather.m`(`.mat`+탭 구분 `.txt`: Block, Stimulus, Performance 1/0, RT), `GenRandomString.m`, `GetCurrDateTime.m`, `images/`(rain_bw.png, sun_bw.png, 도형 png).
+  - `readme.md`에 실행 방법·키·설정·출력이 정리돼 있습니다. 한 블록에서 47/50 이상 맞히면 조기 종료하는 규칙도 README에 있습니다.
+- 주의:
+  - 실행 폴더 이름이 `WeatherPredictionTask_UDP`가 아니면 폴더 선택 창(`uigetdir`)이 뜹니다.
+  - `dummyMode_Eyelink=false`가 기본이고 레포에 `startAndCalibrateEyeLink.m`이 없어 EyeLink 없이 그대로 실행하면 그 줄에서 멈춥니다. README대로 `settings…`에서 `dummyMode_Eyelink = true`로 바꿔야 합니다.
+  - 안내문이 스페인어입니다(일부 영문 주석 있음).
+  - 이 버전은 Knowlton et al. (1994)의 4장 카드·14조합 **확률** 과제가 아니라 Kumaran et al. (2007)식 **8자극 결정적** 과제입니다(자극마다 S/R 고정). 과제 2.2의 90/10·80/20 등 확률 조건과 다릅니다.
+  - 라이선스 표시 없음.
+
+**② phenomenafromdata/WeatherPredictionTask-01 (MIT)**
+- `RunTask_WPT01/`: `WeatherPredictionTask01.m`(과제), `settings_WeatherPredictionTask01.m`, `startAndCalibrateEyeLink.m`, `stopAndCloseEyeLink.m`, `GetSubjectInfo_Weather.m`, `saveBehavData_Weather.m`, `images/`(sun/rain 이미지). `DataAnalysis_WPT01/`에는 행동·동공 분석 스크립트가 있습니다.
+- ①과 설정·과제 코드가 사실상 같고 **EyeLink 보정 스크립트까지 들어 있어** EyeLink가 없을 때 `dummyMode_Eyelink = true`만 켜면 파일 구성은 완결됩니다. 라이선스가 MIT로 명시돼 있습니다.
+- 주의: `RunTask_WPT01/run_WeatherPrediction.m`에는 작성자 로컬 경로(`/Users/…`)와 다른 이름(`WeatherPredictionTask_UDP(participantInfo)`) 호출이 남아 있어 이 파일은 실행용이 아닙니다. MATLAB에서 `RunTask_WPT01` 폴더로 이동한 뒤 `WeatherPredictionTask01`을 직접 호출하세요(설정 파일이 `GetSubjectInfo_Weather` 입력창을 띄웁니다).
+
+**③ davidsmith1993/WeatherPredictionTaskDissExp (박사 논문 파일럿, 2019)**
+- `David_Pilot_4WPT.m`(진입점, `PsychDefaultSetup(2)`), `present_stimWPT.m`, `getResponseWPT.m`/`getResponseWPT_clicks.m`, `visual_feedbackWPT.m`, `instructsWPT.m`, `end_of_block.m`, `comp_pc_rt.m`, `write_headerWPT.m`, 시행 파일 `WPTtrainingstim.stim`/`.csv`, `1~14.jpg`, `sun/rain/correct/wrong.png`.
+- 50시행 블록 × 학습 4블록 + 전이 1블록, 피드백·정반응률/RT 계산 등 "시행 루프 주위 함수 분리" 구조를 볼 수 있습니다.
+- 주의: 파일 머리 주석이 요구하는 보조 함수 중 `escape.m`, `genGratings_single.m`, `randrows.m`, `scaleif.m` 등이 레포에 없고 이름이 바뀐 것(`clean_up.m`, `correctkeyWPT.m`, `write_headerWPT.m`…)도 있어 **그대로는 실행되지 않습니다**. 자극 열도 도형 카드가 아니라 Gabor(sf/orient/diameter) 계열입니다. 라이선스 표시 없음.
+
+**이 과제(2.2~2.3)와의 차이 요약:** 위 ①②③ 모두 4장 카드 14조합 Knowlton 원형이 아니고, 확률 라벨(54/6, 48/12…), 기저선 160시행, 2,000→250→500→250 ms 타임라인, 640시행, 시행 유형 연속 금지, 참가자별 counterbalance는 들어 있지 않습니다. PTB-3 창·자극 제시·응답·피드백·저장 뼈대로 ①/②를 보고, 조건 설계는 본 가이드 1~3장대로 직접 작성하는 것이 맞습니다.

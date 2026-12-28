@@ -132,3 +132,41 @@
 - [ ] **ESC 중단 안전 저장 확인:** 도중에 `ESC`를 눌렀을 때 화면·커서·키 잠금이 정상 복구되고 `_aborted.csv`가 유실 없이 저장되는지 확인했다.
 - [ ] **발표용 축소 스위치 분리:** 본 실험 전체(연습 32 + 훈련 8블록 + 검사 2블록)가 정상 동작함을 먼저 검증한 뒤, 상단 블록 수·시행 수 변수만 바꿔 발표용으로 축소 실행할 수 있게 분리했다.
 - [ ] **OS 분기 & 로컬 MATLAB/PTB GUI 실행 검증:** 600×600 회색 영역, 30×30 px L/T 모양·회전·대비, ±10px jitter 겹침 없음, 500/2,000/250/500ms 타이밍을 로컬 MATLAB에서 직접 실행해 확인한다.
+
+---
+
+## 6. 참고할 수 있는 온라인 공개 코드·데모
+
+> **확인 범위 (2026-12-28):** 아래 링크를 전부 열어 HTTP 200 응답을 확인했고, 각 저장소의 파일 목록과 본문(`runVisualSearch.m`, `generateVisualSearchTrials.m`, `drawVisualSearchArray.m`, `docs/TASK_DESIGNS.md`, `ConjunctionSearch.m`, `visualSearch.m`, `VSearch.m` 등)을 직접 읽었습니다. LICENSE 파일이 없는 저장소는 **"라이선스 표시 없음"**으로 적었습니다. 헤드리스 환경이라 MATLAB/PTB-3 실행 검증은 하지 못했습니다.
+
+### 6-1. 한눈에 보기 (강한 순)
+
+| 순 | 구분 | 저장소 · 파일 | 라이선스 | 마지막 커밋 | 이 과제와 맞는 점 / 다른 점 |
+|---|---|---|---|---|---|
+| ① | PTB-3 완전한 과제 스위트 | [vinayrshankar/Flanker-Visual-Search-MATLAB — `runVisualSearch.m`](https://github.com/vinayrshankar/Flanker-Visual-Search-MATLAB/blob/main/runVisualSearch.m), [`drawVisualSearchArray.m`](https://github.com/vinayrshankar/Flanker-Visual-Search-MATLAB/blob/main/drawVisualSearchArray.m), [`docs/TASK_DESIGNS.md`](https://github.com/vinayrshankar/Flanker-Visual-Search-MATLAB/blob/main/docs/TASK_DESIGNS.md) | MIT | 2026-09-07 | **T 목표 vs 회전된 L 방해** (0/90/180/270), `Screen('DrawLine')`로 직접 그리기, 세트 크기 5/10/15/20, 목표 있음/없음 응답, 고정점 500ms, 연습·블록 포함, CSV/매트 출력, `layoutSeed`로 위치 재현. 사분면 Rich/Sparse 맥락 없음, 세트 크기 16 아님, T의 좌/우 방향 판단 아님 |
+| ② | PTB-3 결합 탐색 코드 | [KermaniMojtaba/Visual-search-Matlab-Psychtoolbox — `ConjunctionSearch.m`](https://github.com/KermaniMojtaba/Visual-search-Matlab-Psychtoolbox/blob/master/ConjunctionSearch.m) | 표시 없음 | 2020-05-20 | PTB-3 창·jitter 격자 배치(`makeSearchDisplayLeft/Right.m`)·50% 목표 제시·텍스트 결과 저장. 자극 이미지 파일(`images/T.png` 등)과 `results/` 폴더가 레포에 없음. 기본 시행 10회·세트 크기 [7]·제시 150ms 고정 |
+| ③ | PTB-3 결합 탐색(도형) 코드 | [AnthonyKontos/Visual-Search-Task-Simulation — `visualSearch.m`](https://github.com/AnthonyKontos/Visual-Search-Task-Simulation/blob/main/visualSearch.m) | 표시 없음 | 2023-02-11 | PTB-3, 미리 만든 present/absent PNG(회색/검정 직사각형), Y/N 응답, SDT·ROC/AUC 계산 코드 포함. 문자 T/L이 아님 |
+| ④ | 비-PTB (figure 기반) | [W-orko/VSearch — `VSearch.m`](https://github.com/W-orko/VSearch/blob/master/VSearch.m) | MIT | 2019-06-03 | 단일 파일, MATLAB figure/`scatter`, pop-out vs conjunction, 세트 크기 4/8/12/16, RT 기울기 그래프. PTB 창이 아님 |
+| ⑤ | 비-PTB (figure 기반) | [XinyuLiu86/Visual-Search-Paradigm — `VisualSearchParadigm.m`](https://github.com/XinyuLiu86/Visual-Search-Paradigm/blob/master/VisualSearchParadigm.m) | 표시 없음 | 2018-11-26 | Wallisch 교재 기반 feature vs conjunction, X/O 자극. PTB가 아님 |
+
+### 6-2. 무엇이 들어 있나 (어느 부분을 볼 것인가)
+
+**① vinayrshankar/Flanker-Visual-Search-MATLAB (MIT, 2026-09-07)**
+- 진입점 `BehavioralTaskSuite.m`(GUI) 또는 `runVisualSearch.m`. `defaultConfig.m`·`configs/default_config.json`, `generateVisualSearchTrials.m`(연습 16, 세트 크기 5/10/15/20, 세트 크기×목표 유무 칸당 20시행, 본시행 160, 블록 4), `drawVisualSearchArray.m`(세로 T를 `angleDeg=0`, L을 0/90/180/270°로 회전해 `Screen('DrawLine')`로 그림), `openDisplay.m`, `saveSession.m`, `collectQueuedResponse.m`, `docs/TASK_DESIGNS.md`.
+- `docs/TASK_DESIGNS.md` 기본값: 고정점 0.5초, 응답 제한 5초, ITI 0.5~0.75초, 항목 크기 0.8°, 탐색 반지름 8°. 시행마다 `layoutSeed`를 저장해 같은 배치를 재현합니다. 응답은 LeftArrow=present / RightArrow=absent. NI-DAQ/Delsys 동기화는 선택 기능이고 기본은 꺼짐(제어판에서 끈 채로 실행).
+- 이 과제와 맞는 점: **목표 T + 회전된 L 방해**라는 자극 종류, PTB-3 `Screen('DrawLine')` 그리기, 고정점 500ms가 과제 3.1/3.3과 같습니다. "시행 루프·블록·연습·피드백·CSV 저장"의 뼈대로 가장 완성도가 높습니다.
+- 다른 점: 세트 크기 5/10/15/20(과제는 항상 16개), 목표 유무 판단(과제는 T 바닥 좌/우 판단), 사분면별 4개씩·±10px jitter·Rich/Sparse 맥락·2,000/250/500ms 타임라인은 없습니다.
+
+**② KermaniMojtaba/Visual-search-Matlab-Psychtoolbox (표시 없음, 2020-05-20)**
+- `ConjunctionSearch(subID)` 진입. `settingsConjunctionSearch.m`에 `imageTarget='T.png'`, `imageDistractor='DC.png'`, `imageDistractor2='T2.png'`, `rotateDistractor=1`, `DisplayTime=0.150`, `setSize=[7]`, `nTrials=10`, `responseKeys={'p','q'}`, `trialTimeout=5`, `timeBetweenTrials=1` 등이 들어 있습니다. `makeSearchDisplayLeft.m`/`makeSearchDisplayRight.m`가 jitter 격자 배치와 방해 자극 회전을 맡고, `Screen('Openwindow')`로 창을 엽니다.
+- 주의: 레포에 `.m` 5개만 있고 `images/`(T.png, DC.png, T2.png)와 `results/` 폴더가 없어 이미지를 직접 준비하고 폴더를 만들어야 실행됩니다. 라이선스 표시 없음.
+
+**③ AnthonyKontos/Visual-Search-Task-Simulation (표시 없음, 2023-02-11)**
+- `visualSearch(participant_number)`와 `searchSettings.m`. `images/present`·`images/absent`의 PNG를 읽어 `Screen`으로 제시하고, Y(있음)/N(없음) 응답과 RT를 텍스트 파일로 저장하며, README에 SDT·ROC/AUC 계산 설명이 있습니다.
+- 다른 점: 자극은 회색/검정 직사각형(색×방향 결합), 창 번호 `1`을 그대로 씀, 사분면 맥락 없음. 라이선스 표시 없음.
+
+**④⑤ 비-PTB 대체 (figure 기반 — PTB 코드가 아니라 발상·분석 참고용)**
+- `W-orko/VSearch` (MIT): `VSearch.m` 단일 파일. `VisualSearch()` 함수가 `figure`/`scatter`로 X/O 자극을 띄우고 `waitforbuttonpress`로 반응을 받아 pop-out vs conjunction의 세트 크기별 RT 기울기를 그립니다. PTB 창이 아니므로 이 과제에 바로 옮기려면 2-1의 `Screen('DrawLines')` 그리기로 바꿔야 합니다.
+- `XinyuLiu86/Visual-Search-Paradigm` (표시 없음): `VisualSearchParadigm.m` 단일 파일, Wallisch *MATLAB for Neuroscientists* 기반 feature vs conjunction(X/O), 세트 크기 4/8/12/16. 역시 PTB가 아닙니다.
+
+**찾은 범위에서 확인한 한계:** T 목표·L 방해를 PTB-3로 그리는 **완성된 과제 코드**는 ①이 가장 밀접하고, ②③은 PTB-3 결합 탐색의 다른 예시입니다. 과제 3.2의 사분면 Rich/Sparse 맥락·참가자별 counterbalance·위치 반복 최소화·"T 바닥 좌/우" 응답은 어느 저장소에도 없어 본인이 설계해야 합니다.

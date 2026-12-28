@@ -79,3 +79,48 @@
 - [ ] **OS 분기 & `SkipSyncTests` 점검:** 로컬 테스트(Intel Mac 창 모드 `SkipSyncTests=2`)와 제출/발표 환경(Windows 전체 화면 `SkipSyncTests=1` 또는 `0`)이 충돌하지 않도록 `Boilerplate_CrossOS.m` 분기를 유지했다.
 - [ ] **안전 종료 확인:** 정상 종료와 `ESC` 중단 모두에서 `try/catch`를 통해 창·커서·키 잠금이 정상 복구되는지 확인했다.
 - [ ] **로컬 MATLAB/PTB GUI 실행 검증:** 헤드리스 환경에서는 화면 렌더링과 이미지 품질을 검증할 수 없으므로, 반드시 로컬 MATLAB에서 실행해 결과 `.jpg`를 눈으로 최종 확인한다.
+
+---
+
+## 6. 참고할 수 있는 온라인 공개 코드·데모
+
+> **확인 범위 (2026-12-28):** 아래 링크를 전부 열어 HTTP 200 응답을 확인했고, 각 저장소의 파일 목록과 본문(`moonify.m`, `Make_image.m`, `run.m`, `phase1_recog.m`, `load_mooney.m` 등)을 직접 읽었습니다. LICENSE 파일이 없는 저장소는 **"라이선스 표시 없음"**으로 적었습니다. 이 경우 저작자의 명시적 허락 없이 코드를 그대로 복사·재배포하면 안 되므로 함수 이름과 처리 구조만 참고하세요. 헤드리스 환경이라 MATLAB/PTB-3 실행 검증은 하지 못했습니다.
+
+### 6-1. 한눈에 보기 (강한 순)
+
+| 순 | 구분 | 저장소 · 파일 | 라이선스 | 마지막 커밋 | 이 과제와 맞는 점 / 다른 점 |
+|---|---|---|---|---|---|
+| ① | 자극 생성 MATLAB (거의 그대로) | [aimwestb/Mooney — `moonify.m`](https://github.com/aimwestb/Mooney/blob/main/moonify.m) | 표시 없음 | 2024-07-17 | `imread` → `rgb2gray` → `imgaussfilt` → `graythresh`(Otsu) → `imbinarize` → `imwrite`. 과제 1.2~1.4와 같은 순서. PTB 함수 없음, Image Processing Toolbox 필요 |
+| ② | 자극 생성 MATLAB (논문 부속 코드) | [y-q-l/Mooney_EEG — `code/Make_image.m`](https://github.com/y-q-l/Mooney_EEG/blob/main/code/Make_image.m) | 표시 없음 | 2023-05-11 | 회색 변환 → `histeq` → FFT 가우시안 저역통과(Fc 10:10:80) → 중앙값 임계값 → `im2bw` → jpg 저장. 구형 함수(`isrgb`, `im2bw`) 사용, PTB 함수 없음 |
+| ③ | PTB-3 Mooney 제시 과제 | [Niboshi1/insight-mooney — `run.m`](https://github.com/Niboshi1/insight-mooney/blob/main/run.m), [`ptb/phase1/phase1_recog.m`](https://github.com/Niboshi1/insight-mooney/blob/main/ptb/phase1/phase1_recog.m), [`utils/draw/load_mooney.m`](https://github.com/Niboshi1/insight-mooney/blob/main/utils/draw/load_mooney.m) | 표시 없음 | 2026-08-28 | PTB-3 `DrawTexture`로 Mooney 이미지 제시, `KbCheck` 반응, Eyelink/TTL 연동. 자극 **생성** 코드는 없고 자극 이미지 폴더도 레포에 없음 |
+| ④ | 완성 Mooney 이미지 + MATLAB 앱 | [wobc/things-mooney — `mooney_toolbox/`](https://github.com/wobc/things-mooney/tree/main/mooney_toolbox) | MIT | 2025-05-28 | MATLAB R2018a+ / Image Processing Toolbox용 `mooney_app.mlapp`(앱 디자이너, 이진 파일)과 `stim/` 완성 이미지. 얼굴 사진 변환 과제용은 아님 |
+| — | 비-MATLAB 대체 | [ag-perception-wallis-lab/mooney_maker](https://github.com/ag-perception-wallis-lab/mooney_maker) | MIT | 2026-10-12 | Python 패키지(`pip install mooney_maker`). Mean·Otsu·Canny 등 9가지 임계값 방법 |
+| — | 비-MATLAB 대체 | [hoenir/mooneyExp](https://github.com/hoenir/mooneyExp) | MIT | 2021-02-12 | 완성 Mooney/회색 이미지(`img/`), jsPsych 온라인 프리테스트. 자극 생성은 Python 노트북 |
+
+### 6-2. 무엇이 들어 있나 (어느 부분을 볼 것인가)
+
+**① aimwestb/Mooney — `moonify.m` (파일 1개)**
+- 함수 하나 `moonify(inputDir, outputDir, smoothingDegree, extension)`: 폴더의 이미지를 읽어 `imread` → `rgb2gray` → `imgaussfilt(gray, smoothingDegree)` → `graythresh` → `imbinarize` → `imwrite`로 `<원본이름>_mooney.<확장자>` 저장.
+- 과제 1.2~1.4와 같은 순서(흑백 → 가우시안 블러 → 이진화 → 저장)를 가장 짧게 보여 줍니다. `smoothingDegree`를 바꿔 가며 결과를 눈으로 비교할 때 유용합니다.
+- 다른 점: PTB 함수가 전혀 없습니다. 과제 1.3의 "PTB 함수를 이용"은 이 파일에 없으므로, 본 가이드 2-1의 `Screen('MakeTexture')`·`Screen('GetImage')` 흐름(본인 레포 `13th week/jukang_13.m` L44–47, `11th week/jukang_11.m` L143–152)을 이어 붙여야 합니다. `imwrite`에는 `imbinarize` 결과(논리형)를 그대로 넘기므로, 저장된 `.jpg`가 흑백 두 값으로만 나오는지 본인 MATLAB에서 직접 열어 확인하세요.
+- 라이선스 표시가 없으니 그대로 복사해 제출물에 넣지 말고, 함수 이름과 처리 순서만 참고하세요.
+
+**② y-q-l/Mooney_EEG — `code/Make_image.m` (나머지는 EEG 분석 스크립트)**
+- jpg 폴더를 돌며 `rgb2gray`(이미 회색이면 그대로) → `histeq` → 2차원 FFT 후 주파수 영역 가우시안 저역통과(Fc = 10:10:80 여덟 단계) → `ifft2` → 그레이 영상의 **중앙값(median) ÷ 255**를 임계값으로 `im2bw` → `imwrite(..., 'JPEG')` 저장. 100~1000 px 크기만 처리하는 조건도 들어 있습니다.
+- 논문(Lu & Singer, 2023, *Cerebral Cortex*, Eureka effect EEG) 부속 코드이고 README에 DOI가 있습니다. 블러 강도(Fc)를 여러 단계로 만들어 비교하는 방식과 중앙값 임계값을 보여 주는 실제 연구 코드입니다.
+- 다른 점: `isrgb`·`im2bw`는 오래된 Image Processing Toolbox 함수이고, PTB 함수는 없습니다. 라이선스 표시 없음.
+
+**③ Niboshi1/insight-mooney — PTB-3 Mooney 인식·기억 과제**
+- 진입점 `run.m` → `config.m`(제시 시간, 자극 폴더 등) → `ptb/phase1/phase1_run.m`, `phase1_recog.m` / `phase2/…`. `phase1_recog.m`은 고정점(`draw_cross`) → `Screen('DrawTexture', window, imageTexture)` → `Screen('Flip')` → `KbCheck` 반응 대기 순서입니다.
+- `utils/draw/load_mooney.m`은 폴더의 jpg를 `imread` → `imresize` → `Screen('MakeTexture')`로 올리고 `randperm`으로 섞는 부분만 있습니다. **자극을 만드는 코드는 없습니다.**
+- 주의: 자극 이미지 폴더 `assets/stimulus_set/soft_norm`이 레포에 없어 파일을 직접 준비해야 합니다. Eyelink(`eyelinkInit`, `eyelinkCalibrate`), `PsychPortAudio`, TTL 함수를 함께 쓰고 `PsychDefaultSetup(2)`·`PsychImaging('OpenWindow')`라 본 과제의 `PsychDefaultSetup(1)`과 다릅니다. 라이선스 표시 없음.
+
+**④ wobc/things-mooney — THINGS-Mooney 데이터베이스 (MIT)**
+- `mooney_toolbox/mooney_app.mlapp`은 MATLAB App Designer 앱(파일이 이진 형식이라 MATLAB에서 열어야 코드가 보임; `README`에 MATLAB R2018a+ / Image Processing Toolbox 10.2+ 필요)이고, `stim/mooney`와 `stim/gray`에 완성 Mooney·회색 이미지가 대량으로 들어 있습니다.
+- 과제처럼 "내 얼굴 사진 한 장을 변환"하는 용도보다는, 변환 결과가 어떤 모양이어야 하는지 비교할 예시 이미지나 smoothing/threshold 조절 참고용입니다. (Python 웹 GUI도 함께 들어 있음.)
+
+**비-MATLAB 대체 (직접 쓰지는 못하지만 원리 확인용)**
+- `ag-perception-wallis-lab/mooney_maker` (Python, MIT, JOV 2026): Mean·Otsu·CannyMaxEdge 등 9가지 smoothing/임계값 기법. 어느 임계값 방법이든 해석률은 비슷하고 **블러(smoothing) 정도가 더 중요하다**는 논문(Reining & Wallis, 2024)의 구현입니다.
+- `hoenir/mooneyExp` (MIT): 이미 만들어 둔 Mooney/회색 이미지와 jsPsych 프리테스트, `stimulus_construction/`의 Python 노트북. MATLAB 코드는 PHOG 복잡도 계산 분석용뿐입니다.
+
+**찾은 범위에서 확인한 한계:** MATLAB으로 만든 Mooney **자극 생성** 코드는 위 ①②④가 전부 확인됐고, 그중 PTB 함수로 블러·이진화까지 하는 코드는 없었습니다. PTB-3로 Mooney를 **제시**하는 완성 과제는 ③이 유일하게 확인됐습니다.

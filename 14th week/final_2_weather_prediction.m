@@ -41,7 +41,7 @@
 % - 구체적인 내용이 없으면 스스로 생각하기
 %
 % =========================================================================
-% [구현 초안 안내 — Issue #24 한시적 예외]
+% [구현 초안 v2 안내 — Issue #24 한시적 예외 · 원논문(4블록) & PTB-3 정합화]
 % 1. 원논문 및 표준 절차 근거
 %    - 본 과제 스펙의 직접 출처:
 %      Seger, C. A., & Cincotta, C. M. (2005). The roles of the caudate
@@ -52,34 +52,43 @@
 %      classification learning in amnesia. Learning & Memory, 1(2), 106-120.
 %      https://doi.org/10.1101/lm.1.2.106
 %
-% 2. 원논문 vs 과제 스펙 차이 및 설계 선택
-%    - [기저선 길이] 원논문(Seger & Cincotta, 2005)은 fMRI 분석을 위해
-%      optseq2로 1,500~4,500 ms 지터를 주었으나, 본 과제는 3,000 ms 고정으로
-%      명시되어 있습니다. 과제 스펙(3,000 ms 고정)을 따릅니다.
-%    - [2,000 ms 응답 구간 유지 — 방식 A] 기저선(3,000 ms)과 일반 시행
-%      총 길이(2,000 + 250 + 500 + 250 = 3,000 ms)가 정확히 일치하도록,
-%      조기 응답 시 최초 응답과 RT만 기록하고 2,000 ms를 모두 채운 뒤
-%      250 ms 빈 화면으로 전환합니다.
+% 2. 사용된 PTB-3 핵심 함수 (가이드 2장 준수)
+%    - 화면·색상: PsychDefaultSetup(1), WhiteIndex, BlackIndex, GrayIndex,
+%      Screen('OpenWindow'), Screen('BlendFunction'), Priority, RectCenter
+%    - 자극·텍스트: Screen('DrawLines', ..., [centerX, centerY], 2) (PTB-3
+%      중심 오프셋 + OpenGL 안티앨리어싱 스무딩), Screen('FillRect'),
+%      DrawFormattedText
+%    - 타이밍·입력: Screen('GetFlipInterval'), Screen('Flip', window, when),
+%      KbName, KbCheck, KbReleaseWait, RestrictKeysForKbCheck, GetSecs
+%
+% 3. 원논문(Seger & Cincotta, 2005) vs 과제 스펙 정합 및 차이
+%    - [4블록 층화 구조 — 원논문 정합] 본 실험 640시행을 4블록 x 160시행으로
+%      층화해 매 블록마다 기저선 40 + 8개 자극 각 15회(총 160시행)가 균등
+%      배치되며, 전체 Sun/Rain 확률 개수(60/0, 54/6, 48/12, 30/30)는 정확히
+%      보존됩니다. 학습 곡선 분석을 위해 Block과 OptimalChoice(우세 범주
+%      선택 여부)를 CSV에 함께 기록합니다.
+%    - [기저선 길이 차이] 원논문은 optseq2로 1,500~4,500 ms 지터를 주었으나,
+%      본 과제는 3,000 ms 고정으로 명시되어 있어 과제 스펙(3,000 ms 고정)을
+%      따릅니다.
+%    - [2,000 ms 응답 구간 유지 — 방식 A] 기저선(3,000 ms)과 일반 시행 총
+%      길이(2,000+250+500+250 = 3,000 ms)를 맞추기 위해 조기 응답 시에도
+%      최초 응답·RT만 기록하고 2,000 ms를 모두 유지합니다.
 %    - [연속 동일 유형 방지] 원논문은 인접 동일 유형이 가끔 나올 수 있도록
-%      허용했으나, 본 과제 스펙 및 가이드 5-2 검산에 맞춰 인접 시행의
-%      TrialType 연속 0회(및 동일 StimID 연속 0회)를 보장하는 제약 샘플러를
-%      구현했습니다. (최대 빈도 유형 240/640 = 37.5% < 50%이므로 0회 달성 가능)
-%    - [확률 라벨 사전 확정] 매 시행 rand 추첨 대신, 시작 전에 자극별 정확한
-%      개수(60/0, 54/6, 48/12, 30/30)의 Sun/Rain 라벨을 만들어 셔플합니다.
+%      허용했으나, 과제 스펙 및 가이드 5-2 검산 기준에 따라 블록 경계 포함
+%      전체 시행에서 인접 TrialType 연속 0회 및 동일 StimID 연속 0회를 보장
+%      합니다.
 %    - [Counterbalance] 참가자 번호(subjectNumber) 기준 8x8 Latin square로
-%      8개 자극 <-> 8개 조건을 균형 매핑하여, 8명마다 모든 조합이 정확히 1회
-%      배정되도록 보장합니다.
+%      8개 자극 <-> 8개 조건을 8명마다 정확히 1회씩 균형 배정합니다.
 %
-% 3. TODO [이미지/좌표 자극 협의 대기 — Issue #24]
-%    - 아래 buildPlaceholderStimulusPatterns()의 8개 패턴 좌표 표는
-%      Final Test.pdf p.2 그림 확인 전 임시 플레이스홀더입니다.
-%      (각 패턴 모두 길이 동일 선분 5개: 수직 0도 2개, ±105도 2개, 45도 1개)
-%    - PDF p.2 확인 후 좌표 표만 교체하면 렌더링·실험 로직은 그대로 동작합니다.
+% 4. TODO [이미지/좌표 자극 협의 대기 — Issue #24]
+%    - buildPlaceholderStimulusPatterns()의 8개 패턴 좌표 표는 Final Test.pdf
+%      p.2 그림(및 Seger & Cincotta, 2005 Fig. 1) 확인 전 임시 플레이스홀더
+%      입니다(모든 패턴 동일 길이 5선분: 수직 0도 2개, ±105도 2개, 45도 1개).
 %
-% 4. 헤드리스 검증 한계
-%    - 640시행 수치 검산, 확률 라벨 개수, 연속 0회 제약, 8x8 counterbalance는
-%      MATLAB R2022a에서 검증했으나, PTB-3 창 렌더링, 8개 도형 시각 품질,
-%      2,000/250/500/250/3,000 ms 실제 프레임 타이밍은 로컬 GUI에서 확인하세요.
+% 5. 헤드리스 검증 한계
+%    - 640시행 4블록 층화 수치, 확률 개수, 블록 경계 포함 연속 0회, 8x8
+%      counterbalance는 MATLAB R2022a에서 검증했으나, PTB-3 창 렌더링·8개
+%      선분 패턴 시각 확인·프레임 타이밍은 로컬 GUI에서 직접 확인하세요.
 % =========================================================================
 
 %% [Part 1] 기본 환경 초기화 및 상단 설정 파라미터
@@ -93,10 +102,9 @@ sca;
 % -------------------------------------------------------------------------
 subjectNumber   = 1;      % 참가자 번호 (1~8 순환으로 8x8 counterbalance 결정)
 subjectID       = sprintf('S%02d', subjectNumber);
-isShortDemoMode = false;  % false: 본 실험 640시행 / true: 발표용 축소 106시행
+isShortDemoMode = false;  % false: 본 실험 640시행(4블록) / true: 발표용 축소 106시행(2블록)
 
-% 본 실험(640시행) vs 발표용 축소(106시행: 1/6 축소, 모든 확률 정수 유지)
-[trialsPerStimulus, baselineTrials, breakInterval] = getWeatherTrialCounts(isShortDemoMode);
+[trialsPerStimulus, baselineTrials, numBlocks] = getWeatherBlockConfig(isShortDemoMode);
 
 % 시행 내 타이밍 파라미터 (초 단위 — 과제 2.3 스펙 기준)
 stimDurationSec     = 2.00; % 자극 제시 + 응답 가능 구간
@@ -125,7 +133,7 @@ if ~isfolder(dataDir)
     mkdir(dataDir);
 end
 
-%% [Part 2] 8개 자극 패턴, Counterbalance 매핑, 640시행 설계표 사전 생성
+%% [Part 2] 8개 자극 패턴, Counterbalance 매핑, 4블록 층화 시행표 사전 생성
 % 1) 8개 자극 패턴 정의 (TODO: Final Test.pdf p.2 확인 후 좌표 확정)
 stimPatterns = buildPlaceholderStimulusPatterns();
 
@@ -133,13 +141,13 @@ stimPatterns = buildPlaceholderStimulusPatterns();
 [counterbalanceGroup, conditionDefs, stimToCondMap] = ...
     buildCounterbalancedMapping(subjectNumber);
 
-% 3) 전체 시행표 생성 (정확한 확률 라벨 + 연속 동일 TrialType/StimID 0회)
+% 3) 전체 시행표 생성 (블록별 층화 + 정확한 확률 라벨 + 블록 경계 포함 연속 0회)
 trialTable = buildWeatherTrialTable( ...
-    trialsPerStimulus, baselineTrials, conditionDefs, stimToCondMap);
+    trialsPerStimulus, baselineTrials, numBlocks, conditionDefs, stimToCondMap);
 totalTrials = height(trialTable);
 
 % 4) 시작 전 설계표 자동 검산 (오류 시 창을 열기 전에 즉시 감지)
-verifyWeatherDesignTable(trialTable, trialsPerStimulus, baselineTrials);
+verifyWeatherDesignTable(trialTable, trialsPerStimulus, baselineTrials, numBlocks);
 
 %% [Part 3] OS 자동 분기 및 PTB-3 화면 초기화 (Boilerplate_CrossOS.m 재사용)
 if ismac && strcmp(computer('arch'), 'maci64')
@@ -168,7 +176,7 @@ try
     screenNumber = max(screens);
     whiteColor   = WhiteIndex(screenNumber);
     blackColor   = BlackIndex(screenNumber);
-    grayColor    = round(whiteColor / 2);
+    grayColor    = round(GrayIndex(screenNumber));
 
     [window, windowRect] = Screen('OpenWindow', screenNumber, grayColor, openWindowRect);
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
@@ -185,20 +193,26 @@ try
     spaceKey = KbName('space');
     escKey   = KbName('ESCAPE');
 
-    % 기저선 고정점(+) 좌표
+    % 기저선 고정점(+) 상대 좌표 (DrawLines center 인자 [centerX, centerY] 사용)
     fixationCoords = [-fixationHalfPx, fixationHalfPx, 0, 0; ...
                        0,              0,             -fixationHalfPx, fixationHalfPx];
+
+    % 8개 자극 패턴의 상대 선분 좌표를 미리 계산 (2 x 10 행렬 x 8개)
+    precomputedPatterns = cell(1, 8);
+    for sIdx = 1:8
+        precomputedPatterns{sIdx} = buildPatternRelativeLineCoords(stimPatterns(sIdx), segmentLengthPx);
+    end
 
     KbReleaseWait;
 
     %% [Part 4] 시작 안내 화면
     introText = sprintf([ ...
-        'Weather Prediction Task (%d trials)\n\n' ...
-        'Predict whether each line pattern leads to SUN or RAIN.\n\n' ...
+        'Weather Prediction Task (%d trials across %d blocks)\n\n' ...
+        'Predict whether each 5-line pattern leads to SUN or RAIN.\n\n' ...
         'F key = SUN     |     J key = RAIN\n' ...
         'When a "+" cross appears, just look at it (no response).\n\n' ...
         'Respond within 2 seconds. Press ESC anytime to abort.\n\n' ...
-        'Press SPACE to start'], totalTrials);
+        'Press SPACE to start Block 1'], totalTrials, numBlocks);
 
     Screen('FillRect', window, grayColor);
     DrawFormattedText(window, introText, 'center', 'center', whiteColor);
@@ -206,20 +220,36 @@ try
     waitForSpaceOrEsc(spaceKey, escKey);
 
     %% [Part 5] 메인 실험 루프 (시간 순서에 따른 시행 제시)
+    previousBlock = 1;
+
     for trialIdx = 1:totalTrials
         currentTrial = trialTable(trialIdx, :);
+        blockNum     = currentTrial.Block;
         trialType    = currentTrial.TrialType;
         stimID       = currentTrial.StimID;
         contingency  = currentTrial.Contingency;
         majorityCat  = currentTrial.MajorityCategory;
         trueOutcome  = currentTrial.TrueOutcome;
 
+        % 블록 전환 시 휴식 화면 (Seger & Cincotta 4블록 구조 대응)
+        if blockNum ~= previousBlock
+            breakText = sprintf([ ...
+                'Block %d / %d completed! (%d / %d trials)\n\n' ...
+                'Rest your eyes and press SPACE to start Block %d.'], ...
+                previousBlock, numBlocks, trialIdx - 1, totalTrials, blockNum);
+            Screen('FillRect', window, grayColor);
+            DrawFormattedText(window, breakText, 'center', 'center', whiteColor);
+            Screen('Flip', window);
+            waitForSpaceOrEsc(spaceKey, escKey);
+            previousBlock = blockNum;
+        end
+
         if trialType == "Baseline"
             % -------------------------------------------------------------
             % [기저선 시행] 고정점(+) 3,000 ms 고정 제시 (무응답·무피드백)
             % -------------------------------------------------------------
             Screen('FillRect', window, grayColor);
-            Screen('DrawLines', window, fixationCoords, fixationWidthPx, blackColor, [centerX, centerY]);
+            Screen('DrawLines', window, fixationCoords, fixationWidthPx, blackColor, [centerX, centerY], 2);
             baselineOnset = Screen('Flip', window);
 
             waitUntilTimeWithEsc(baselineOnset + baselineDurationSec - 0.5 * ifi, escKey);
@@ -227,6 +257,7 @@ try
             responseKey      = "None";
             responseCategory = "None";
             isCorrect        = NaN;
+            isOptimalChoice  = NaN;
             reactionTimeSec  = NaN;
         else
             % -------------------------------------------------------------
@@ -236,11 +267,9 @@ try
             KbReleaseWait;
 
             % 1) 5개 선분 자극 제시 + 응답 대기 (고정 2,000 ms 유지)
-            patternLineCoords = buildPatternLineCoords( ...
-                stimPatterns(stimID), segmentLengthPx, centerX, centerY);
-
             Screen('FillRect', window, grayColor);
-            Screen('DrawLines', window, patternLineCoords, segmentWidthPx, blackColor);
+            Screen('DrawLines', window, precomputedPatterns{stimID}, ...
+                segmentWidthPx, blackColor, [centerX, centerY], 2);
             DrawFormattedText(window, 'F: SUN          J: RAIN', ...
                 'center', centerY + 200, whiteColor);
             stimOnset = Screen('Flip', window);
@@ -295,6 +324,15 @@ try
                 feedbackColor = [240, 70, 70];
             end
 
+            % 원논문 학습 지표: 우세 범주(MajorityCategory) 선택 여부 (Random은 NaN)
+            if majorityCat == "None"
+                isOptimalChoice = NaN;
+            elseif ~hasResponded
+                isOptimalChoice = 0;
+            else
+                isOptimalChoice = double(responseCategory == majorityCat);
+            end
+
             Screen('FillRect', window, grayColor);
             DrawFormattedText(window, feedbackText, 'center', 'center', feedbackColor);
             feedbackOnset = Screen('Flip', window, blank1Onset + blankBeforeFbSec - 0.5 * ifi);
@@ -305,10 +343,11 @@ try
             waitUntilTimeWithEsc(blank2Onset + blankAfterFbSec - 0.5 * ifi, escKey);
         end
 
-        % 5) 시행 결과 1행 기록 (가이드 5-1 영문 컬럼명 준수)
+        % 5) 시행 결과 1행 기록 (가이드 5-1 영문 컬럼명 + Block/OptimalChoice 추가)
         logData(trialIdx).SubjectID           = string(subjectID);
         logData(trialIdx).SubjectNumber       = subjectNumber;
         logData(trialIdx).CounterbalanceGroup = counterbalanceGroup;
+        logData(trialIdx).Block               = blockNum;
         logData(trialIdx).Trial               = trialIdx;
         logData(trialIdx).TrialType           = trialType;
         logData(trialIdx).StimID              = stimID;
@@ -318,19 +357,8 @@ try
         logData(trialIdx).RespKey             = responseKey;
         logData(trialIdx).RespCategory        = responseCategory;
         logData(trialIdx).Correct             = isCorrect;
+        logData(trialIdx).OptimalChoice       = isOptimalChoice;
         logData(trialIdx).RT_sec              = reactionTimeSec;
-
-        % 6) 중간 휴식 화면
-        if mod(trialIdx, breakInterval) == 0 && trialIdx < totalTrials
-            breakText = sprintf([ ...
-                'Break Time (%d / %d trials completed)\n\n' ...
-                'Rest your eyes and press SPACE when ready to continue.'], ...
-                trialIdx, totalTrials);
-            Screen('FillRect', window, grayColor);
-            DrawFormattedText(window, breakText, 'center', 'center', whiteColor);
-            Screen('Flip', window);
-            waitForSpaceOrEsc(spaceKey, escKey);
-        end
     end
 
     %% [Part 6] 종료 안내 화면 및 결과 CSV 저장
@@ -340,7 +368,7 @@ try
     Screen('FillRect', window, grayColor);
     Screen('Flip', window, endOnset + 2.0 - 0.5 * ifi);
 
-    savedCsvPath = saveWeatherResultsCsv(logData, dataDir, subjectID, false);
+    savedCsvPath  = saveWeatherResultsCsv(logData, dataDir, subjectID, false);
     savedMetaPath = saveWeatherMetaMat(dataDir, subjectID, randomSeedInfo, ...
         counterbalanceGroup, conditionDefs, stimToCondMap, isShortDemoMode);
 
@@ -374,30 +402,29 @@ catch errorInfo
 end
 
 %% =========================================================================
-% [로컬 헬퍼 함수] — 자극 정의, Counterbalance, 제약 셔플, 검산, 저장
+% [로컬 헬퍼 함수] — 블록 설정, 자극 정의, Counterbalance, 층화 제약 셔플, 검산
 % =========================================================================
 
-function [trialsPerStimulus, baselineTrials, breakInterval] = getWeatherTrialCounts(isShortDemoMode)
+function [trialsPerStimulus, baselineTrials, numBlocks] = getWeatherBlockConfig(isShortDemoMode)
     if isShortDemoMode
         trialsPerStimulus = 10;  % 8자극 x 10 = 80 (90/10=9/1, 80/20=8/2, 50/50=5/5)
-        baselineTrials    = 26;  % 총 106시행 (기저선 약 24.5%)
-        breakInterval     = 53;  % 절반 지점 1회 휴식
+        baselineTrials    = 26;  % 총 106시행 (2블록 x 53시행)
+        numBlocks         = 2;
     else
         trialsPerStimulus = 60;  % 8자극 x 60 = 480 (확정120, 확률240, 랜덤120)
-        baselineTrials    = 160; % 총 640시행 (기저선 25%)
-        breakInterval     = 160; % 160시행마다 휴식 (총 3회 휴식)
+        baselineTrials    = 160; % 총 640시행 (Seger & Cincotta 4블록 x 160시행)
+        numBlocks         = 4;
     end
 end
 
 function stimPatterns = buildPlaceholderStimulusPatterns()
     % TODO [TBD - 이미지 자극 협의 Issue #24]:
-    %   Final Test.pdf p.2 자극 그림 확인 후 아래 8개 패턴의 (dx, dy, angleDeg)
-    %   좌표 표를 최종 값으로 확정하세요.
+    %   Final Test.pdf p.2 자극 그림(및 Seger & Cincotta, 2005 Fig. 1) 확인 후
+    %   아래 8개 패턴의 (dx, dy, angleDeg) 좌표 표를 최종 값으로 확정하세요.
     %
     % 각도 규칙: 0도 = 수직(위-아래), 시계방향 양수(+).
     %   - 모든 8개 패턴은 길이가 같은 5개 선분으로 구성:
     %     수직(0도) 2개, 수직에서 ~105도(+105도/-105도) 2개, 45도 1개.
-    %   - 범주 간 시각적 공통 특징이 쏠리지 않도록 서로 다른 공간 배치 사용.
     patternSpecs = { ...
         % [dx_px,  dy_px,  angleDeg] (행 1~5 = 선분 5개)
         [-75, -35,   0;  -20,  40,   0;   35, -45, 105;   65,  30, -105;   0,  -5,  45]; % Stim 1 (TBD)
@@ -419,23 +446,21 @@ function stimPatterns = buildPlaceholderStimulusPatterns()
     end
 end
 
-function lineCoords = buildPatternLineCoords(patternStruct, segmentLengthPx, centerX, centerY)
-    % 5개 선분의 양 끝점 좌표를 2 x 10 행렬(Screen('DrawLines') 형식)로 벡터 계산
+function relCoords = buildPatternRelativeLineCoords(patternStruct, segmentLengthPx)
+    % 5개 선분의 중심 기준 상대 양 끝점 좌표를 2 x 10 행렬(Screen('DrawLines')용)로 계산
     halfLen = segmentLengthPx / 2;
-    segCenterX = centerX + patternStruct.dx;
-    segCenterY = centerY + patternStruct.dy;
-    deltaX = halfLen * sind(patternStruct.angleDeg);
-    deltaY = -halfLen * cosd(patternStruct.angleDeg);
+    deltaX  = halfLen * sind(patternStruct.angleDeg);
+    deltaY  = -halfLen * cosd(patternStruct.angleDeg);
 
-    numSegments = numel(segCenterX);
-    lineCoords  = zeros(2, numSegments * 2);
+    numSegments = numel(patternStruct.dx);
+    relCoords   = zeros(2, numSegments * 2);
     startCols   = 1:2:(numSegments * 2);
     endCols     = 2:2:(numSegments * 2);
 
-    lineCoords(1, startCols) = segCenterX - deltaX;
-    lineCoords(2, startCols) = segCenterY - deltaY;
-    lineCoords(1, endCols)   = segCenterX + deltaX;
-    lineCoords(2, endCols)   = segCenterY + deltaY;
+    relCoords(1, startCols) = patternStruct.dx - deltaX;
+    relCoords(2, startCols) = patternStruct.dy - deltaY;
+    relCoords(1, endCols)   = patternStruct.dx + deltaX;
+    relCoords(2, endCols)   = patternStruct.dy + deltaY;
 end
 
 function [counterbalanceGroup, conditionDefs, stimToCondMap] = buildCounterbalancedMapping(subjectNumber)
@@ -449,105 +474,128 @@ function [counterbalanceGroup, conditionDefs, stimToCondMap] = buildCounterbalan
         ["Sun"; "Rain"; "Sun"; "Sun"; "Rain"; "Rain"; "None"; "None"], ...
         'VariableNames', {'CondID', 'TrialType', 'Contingency', 'SunProb', 'MajorityCategory'});
 
-    % 8x8 균형 Latin square (비순차 고정 치환 적용 -> 참가자 8명마다 모든 자극-조건 1회 균형)
+    % 8x8 균형 Latin square (비순차 고정 치환 -> 참가자 8명마다 모든 자극-조건 1회 균형)
     baseOrder = [3, 7, 1, 6, 4, 8, 2, 5];
     counterbalanceGroup = mod(subjectNumber - 1, 8) + 1;
-
-    % stimToCondMap(stimID) = 해당 자극에 배정된 CondID (1~8)
     stimToCondMap = circshift(baseOrder, [0, counterbalanceGroup - 1]);
 end
 
-function trialTable = buildWeatherTrialTable(trialsPerStimulus, baselineTrials, conditionDefs, stimToCondMap)
-    % 1) 각 자극(1~8)별로 정확한 개수의 Sun/Rain 결과 라벨을 미리 생성하여 셔플
-    activeRows = cell(8, 1);
+function trialTable = buildWeatherTrialTable(trialsPerStimulus, baselineTrials, numBlocks, conditionDefs, stimToCondMap)
+    assert(mod(trialsPerStimulus, numBlocks) == 0, '자극당 시행 수는 블록 수로 나누어떨어져야 합니다.');
+    assert(mod(baselineTrials, numBlocks) == 0,    '기저선 시행 수는 블록 수로 나누어떨어져야 합니다.');
+
+    perBlockStimTrials = trialsPerStimulus / numBlocks;
+    perBlockBaseline   = baselineTrials / numBlocks;
+
+    % 1) 각 자극(1~8)의 전체 Sun/Rain 라벨을 정확한 개수로 만든 뒤 블록별 균등 분배
+    stimBlockRows = cell(numBlocks, 8);
     for stimID = 1:8
         condID   = stimToCondMap(stimID);
         condRow  = conditionDefs(condID, :);
         sunCount = round(trialsPerStimulus * condRow.SunProb);
-        rainCount = trialsPerStimulus - sunCount;
 
-        outcomes = [repmat("Sun", sunCount, 1); repmat("Rain", rainCount, 1)];
-        outcomes = outcomes(randperm(trialsPerStimulus));
+        % 전체 개수는 정확히 보존하되 블록 간 Sun/Rain 비율도 균형 있게 배분
+        sunPerBlock = splitIntegerEvenly(sunCount, numBlocks);
+        sunPerBlock = sunPerBlock(randperm(numBlocks));
 
-        activeRows{stimID} = table( ...
-            repmat(condRow.TrialType, trialsPerStimulus, 1), ...
-            repmat(stimID, trialsPerStimulus, 1), ...
-            repmat(condRow.Contingency, trialsPerStimulus, 1), ...
-            repmat(condRow.MajorityCategory, trialsPerStimulus, 1), ...
-            outcomes, ...
-            'VariableNames', {'TrialType', 'StimID', 'Contingency', 'MajorityCategory', 'TrueOutcome'});
-    end
+        for b = 1:numBlocks
+            bSun  = sunPerBlock(b);
+            bRain = perBlockStimTrials - bSun;
+            outcomes = [repmat("Sun", bSun, 1); repmat("Rain", bRain, 1)];
+            outcomes = outcomes(randperm(perBlockStimTrials));
 
-    allActiveTable = vertcat(activeRows{:});
-
-    % 2) 기저선 시행 생성
-    baselineTable = table( ...
-        repmat("Baseline", baselineTrials, 1), ...
-        zeros(baselineTrials, 1), ...
-        repmat("Baseline", baselineTrials, 1), ...
-        repmat("None", baselineTrials, 1), ...
-        repmat("None", baselineTrials, 1), ...
-        'VariableNames', {'TrialType', 'StimID', 'Contingency', 'MajorityCategory', 'TrueOutcome'});
-
-    % 3) 시행 유형별 풀(pool)을 셔플한 뒤, 인접 TrialType 연속 0회 제약 샘플링
-    typeNames = ["Deterministic", "Probabilistic", "Random", "Baseline"];
-    typePools = cell(1, 4);
-    for k = 1:4
-        if typeNames(k) == "Baseline"
-            poolTbl = baselineTable;
-        else
-            poolTbl = allActiveTable(allActiveTable.TrialType == typeNames(k), :);
-            poolTbl = poolTbl(randperm(height(poolTbl)), :);
+            stimBlockRows{b, stimID} = table( ...
+                repmat(b, perBlockStimTrials, 1), ...
+                repmat(condRow.TrialType, perBlockStimTrials, 1), ...
+                repmat(stimID, perBlockStimTrials, 1), ...
+                repmat(condRow.Contingency, perBlockStimTrials, 1), ...
+                repmat(condRow.MajorityCategory, perBlockStimTrials, 1), ...
+                outcomes, ...
+                'VariableNames', {'Block', 'TrialType', 'StimID', 'Contingency', 'MajorityCategory', 'TrueOutcome'});
         end
-        typePools{k} = poolTbl;
     end
 
-    totalTrials = height(allActiveTable) + baselineTrials;
-    orderedTypeIdx = scheduleNonConsecutiveTypes(cellfun(@height, typePools));
+    % 2) 블록별로 인접 TrialType 연속 0회 제약 배치 (블록 경계 직전 유형도 이어서 배제)
+    typeNames = ["Deterministic", "Probabilistic", "Random", "Baseline"];
+    blockTables = cell(numBlocks, 1);
+    prevTypeIdxAcrossBlocks = 0;
 
-    % 각 유형의 풀에서 순차적으로 꺼내 최종 시행표 조립
-    poolCursor = ones(1, 4);
-    finalTrialType    = strings(totalTrials, 1);
-    finalStimID       = zeros(totalTrials, 1);
-    finalContingency  = strings(totalTrials, 1);
-    finalMajorityCat  = strings(totalTrials, 1);
-    finalTrueOutcome  = strings(totalTrials, 1);
+    for b = 1:numBlocks
+        activeBlock = vertcat(stimBlockRows{b, :});
+        baseBlock = table( ...
+            repmat(b, perBlockBaseline, 1), ...
+            repmat("Baseline", perBlockBaseline, 1), ...
+            zeros(perBlockBaseline, 1), ...
+            repmat("Baseline", perBlockBaseline, 1), ...
+            repmat("None", perBlockBaseline, 1), ...
+            repmat("None", perBlockBaseline, 1), ...
+            'VariableNames', {'Block', 'TrialType', 'StimID', 'Contingency', 'MajorityCategory', 'TrueOutcome'});
 
-    for t = 1:totalTrials
-        k = orderedTypeIdx(t);
-        rowIdx = poolCursor(k);
-        poolCursor(k) = rowIdx + 1;
+        typePools = cell(1, 4);
+        for k = 1:4
+            if typeNames(k) == "Baseline"
+                typePools{k} = baseBlock;
+            else
+                poolTbl = activeBlock(activeBlock.TrialType == typeNames(k), :);
+                typePools{k} = poolTbl(randperm(height(poolTbl)), :);
+            end
+        end
 
-        chosenRow = typePools{k}(rowIdx, :);
-        finalTrialType(t)   = chosenRow.TrialType;
-        finalStimID(t)      = chosenRow.StimID;
-        finalContingency(t) = chosenRow.Contingency;
-        finalMajorityCat(t) = chosenRow.MajorityCategory;
-        finalTrueOutcome(t) = chosenRow.TrueOutcome;
+        orderedTypeIdx = scheduleNonConsecutiveTypes(cellfun(@height, typePools), prevTypeIdxAcrossBlocks);
+        prevTypeIdxAcrossBlocks = orderedTypeIdx(end);
+
+        blockLen = numel(orderedTypeIdx);
+        poolCursor = ones(1, 4);
+        bTrialType   = strings(blockLen, 1);
+        bStimID      = zeros(blockLen, 1);
+        bContingency = strings(blockLen, 1);
+        bMajorityCat = strings(blockLen, 1);
+        bTrueOutcome = strings(blockLen, 1);
+
+        for t = 1:blockLen
+            k = orderedTypeIdx(t);
+            rowIdx = poolCursor(k);
+            poolCursor(k) = rowIdx + 1;
+
+            chosenRow = typePools{k}(rowIdx, :);
+            bTrialType(t)   = chosenRow.TrialType;
+            bStimID(t)      = chosenRow.StimID;
+            bContingency(t) = chosenRow.Contingency;
+            bMajorityCat(t) = chosenRow.MajorityCategory;
+            bTrueOutcome(t) = chosenRow.TrueOutcome;
+        end
+
+        blockTables{b} = table( ...
+            repmat(b, blockLen, 1), bTrialType, bStimID, bContingency, bMajorityCat, bTrueOutcome, ...
+            'VariableNames', {'Block', 'TrialType', 'StimID', 'Contingency', 'MajorityCategory', 'TrueOutcome'});
     end
 
-    trialTable = table(finalTrialType, finalStimID, finalContingency, finalMajorityCat, finalTrueOutcome, ...
-        'VariableNames', {'TrialType', 'StimID', 'Contingency', 'MajorityCategory', 'TrueOutcome'});
+    trialTable = vertcat(blockTables{:});
 end
 
-function typeSequence = scheduleNonConsecutiveTypes(initialCounts)
+function parts = splitIntegerEvenly(totalVal, numParts)
+    baseVal = floor(totalVal / numParts);
+    remVal  = totalVal - baseVal * numParts;
+    parts   = repmat(baseVal, 1, numParts);
+    parts(1:remVal) = parts(1:remVal) + 1;
+end
+
+function typeSequence = scheduleNonConsecutiveTypes(initialCounts, initialPrevType)
     % 수학적 보장 조건(max(counts) <= ceil(total/2)) 하에서
-    % 인접 시행의 TrialType이 절대 연속되지 않도록(0회) 무작위 가중 배치
-    remaining = initialCounts(:)';
-    totalCount = sum(remaining);
+    % 블록 경계 포함 인접 시행 TrialType 연속 0회를 보장하는 가중 무작위 배치
+    remaining    = initialCounts(:)';
+    totalCount   = sum(remaining);
     typeSequence = zeros(totalCount, 1);
-    prevType = 0;
+    prevType     = initialPrevType;
 
     for pos = 1:totalCount
-        slotsLeft = totalCount - pos + 1;
+        slotsLeft  = totalCount - pos + 1;
         candidates = find(remaining > 0 & (1:numel(remaining)) ~= prevType);
 
-        % 남은 슬롯의 절반 이상을 차지할 위험이 있는 유형이 있으면 반드시 우선 선택
         urgentTypes = candidates(remaining(candidates) >= ceil(slotsLeft / 2));
         if ~isempty(urgentTypes)
             chosenType = urgentTypes(randi(numel(urgentTypes)));
         else
-            % 남은 개수에 비례한 확률로 무작위 선택 (자연스러운 pseudorandom 순서)
             weights = remaining(candidates);
             cumWeights = cumsum(weights) / sum(weights);
             cumWeights(end) = 1.0;
@@ -560,14 +608,21 @@ function typeSequence = scheduleNonConsecutiveTypes(initialCounts)
     end
 end
 
-function verifyWeatherDesignTable(trialTable, trialsPerStimulus, baselineTrials)
-    % 실험 시작 전 핵심 수치 검산 (가이드 1장 & 5-2)
+function verifyWeatherDesignTable(trialTable, trialsPerStimulus, baselineTrials, numBlocks)
+    % 실험 시작 전 핵심 수치·블록 층화·연속성 검산 (가이드 1장 & 5-2)
     expectedTotal = 8 * trialsPerStimulus + baselineTrials;
     assert(height(trialTable) == expectedTotal, '전체 시행 수 불일치');
     assert(sum(trialTable.TrialType == "Baseline")      == baselineTrials,        '기저선 시행 수 불일치');
     assert(sum(trialTable.TrialType == "Deterministic") == 2 * trialsPerStimulus, '확정 시행 수 불일치');
     assert(sum(trialTable.TrialType == "Probabilistic") == 4 * trialsPerStimulus, '확률 시행 수 불일치');
     assert(sum(trialTable.TrialType == "Random")        == 2 * trialsPerStimulus, '랜덤 시행 수 불일치');
+
+    % 블록별 균등 층화 확인
+    expectedPerBlock = expectedTotal / numBlocks;
+    for b = 1:numBlocks
+        blkMask = (trialTable.Block == b);
+        assert(sum(blkMask) == expectedPerBlock, '블록 %d 시행 수 불일치', b);
+    end
 
     consecutiveSameType = sum(trialTable.TrialType(2:end) == trialTable.TrialType(1:end-1));
     assert(consecutiveSameType == 0, '인접 시행 TrialType 연속 발생: %d회', consecutiveSameType);
@@ -619,16 +674,17 @@ function metaPath = saveWeatherMetaMat(dataDir, subjectID, randomSeedInfo, ...
 end
 
 function printWeatherSummary(resultTable)
-    % 벡터 논리 인덱싱 기반 시행 유형별 정답률·반응시간 요약 출력
+    % 벡터 논리 인덱싱 기반 시행 유형별 피드백 정답률·우세범주 선택률·RT 요약
     activeTypes = ["Deterministic", "Probabilistic", "Random"];
     fprintf('\n=== [Weather Prediction 결과 요약] ===\n');
     for k = 1:numel(activeTypes)
         typeMask = (resultTable.TrialType == activeTypes(k));
         if any(typeMask)
             meanAcc = mean(resultTable.Correct(typeMask), 'omitnan') * 100;
+            meanOpt = mean(resultTable.OptimalChoice(typeMask), 'omitnan') * 100;
             meanRT  = mean(resultTable.RT_sec(typeMask), 'omitnan');
-            fprintf('  %-14s | N=%3d | Accuracy=%.1f%% | Mean RT=%.3fs\n', ...
-                activeTypes(k), sum(typeMask), meanAcc, meanRT);
+            fprintf('  %-14s | N=%3d | FeedbackAcc=%.1f%% | Optimal=%.1f%% | Mean RT=%.3fs\n', ...
+                activeTypes(k), sum(typeMask), meanAcc, meanOpt, meanRT);
         end
     end
 end

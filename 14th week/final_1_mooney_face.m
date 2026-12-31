@@ -22,7 +22,9 @@
 %      evaluation of techniques for Mooney image generation. PeerJ, 12,
 %      e18059. https://doi.org/10.7717/peerj.18059
 %    - 표준 생성 절차: 컬러 얼굴 사진 -> 흑백(grayscale) 로드 -> 저역통과
-%      가우시안 블러(세부 질감 제거) -> 임계값 2치화(순흑 0 / 순백 255) -> 저장.
+%      가우시안 블러(4*sigma 절단, 세부 질감 제거) -> 블러 후 영상 기반
+%      전역 임계값(기본: 평균 mean, 대안: Otsu) 2치화(순흑 0 / 순백 255)
+%      -> 원본 해상도 순수 2치화 .jpg 저장.
 %
 % 2. 과제 1.3 "Psychtoolbox 함수를 이용하여 Mooney face로 변환" 구현 방식
 %    - Psychtoolbox-3에는 'MakeMooneyFace()' 같은 단일 전용 함수는 없으나,
@@ -34,33 +36,38 @@
 %      2) Screen('MakeTexture') — 흑백 얼굴 이미지를 GPU 텍스처로 업로드
 %      3) CreateGLOperator(window, kPsychNeed32BPCFloat)
 %         + Add2DSeparableConvolutionToGLOperator(..., kernel1D, kernel1D')
-%         + Screen('TransformTexture') — PTB-3 GPU 2패스 가우시안 블러
+%         + Screen('TransformTexture') — PTB-3 GPU 2패스 가우시안 블러(4*sigma)
 %      4) LoadGLSLProgramFromFiles('ScaleAndBiasShader', 1) (PTB-3 기본 내장
 %         셰이더: f(g) = (g + prescaleoffset) * scalefactor + postscaleoffset)
 %         + CreateGLOperator(window, 0, thresholdShader)
 %         + Screen('TransformTexture') — PTB-3 GPU 2치화(8비트 클램핑 -> 0/255)
-%      5) Screen('DrawTexture') + Screen('Flip', ..., 1)
-%         + Screen('GetImage', window, stimDisplayRect) -> imwrite(.jpg)
+%      5) 저장 시 Screen('GetImage', mooneyTexture)로 오프스크린 텍스처에서
+%         원본 해상도의 순수 2치화(0/255) 행렬을 직접 추출해 imwrite(.jpg)
+%         (드라이버 제약 시에만 filterMode=0 최근접 보간 화면 캡처 폴백).
 %    - [하드웨어 안전 폴백] 구형 Intel Mac OpenGL 드라이버 등에서 GLSL
 %      오퍼레이터 컴파일이 실패할 경우에만 경고 출력 후 CPU 블러/이진화 +
 %      PTB-3 MakeTexture/DrawTexture/GetImage 경로로 자동 전환합니다.
 %
 % 3. 원논문 vs 과제 스펙 차이
 %    - 원논문(Mooney, 1957)은 수십 장의 흑백 이진 얼굴로 지각적 폐쇄를
-%      측정했으나, 본 과제는 컬러 얼굴 사진 1장을 Mooney .jpg로 변환하는
-%      단일 파이프라인 구현이 핵심입니다. Reining & Wallis (2024)에 따라
-%      블러(sigma)와 임계값을 키보드로 실시간 조절하며 눈으로 최적값을 고른
-%      뒤 저장할 수 있습니다(발표 시 자동 1회 저장은 isShortDemoMode = true).
+%      측정했고, Reining & Wallis (2024)는 THINGS 사물 이미지(800x800,
+%      CIE1931 선형 휘도, 4*sigma 절단, sigma=2/4/6 px)로 4종 전역 임계값을
+%      비교해 "평균(mean) 부근 전역 임계값이면 해석률이 유사하며 블러 강도가
+%      더 중요하다"고 보고했습니다. 본 과제는 컬러 얼굴 사진 1장을 MATLAB
+%      흑백 로드(rgb2gray) 후 Mooney .jpg로 변환하는 파이프라인 구현이 핵심이며,
+%      인터랙티브 모드에서 블러(sigma)·임계값·Mean(M)/Otsu(O) 프리셋을 실시간
+%      비교한 뒤 저장할 수 있습니다(자동 1회 저장은 isShortDemoMode = true).
 %
 % 4. TODO [이미지 자극 협의 대기 — Issue #24]
 %    - 입력 사진 경로 플레이스홀더: 14th week/images/face_input.jpg (또는 .png)
 %    - 파일이 없을 때 가짜 얼굴을 생성하지 않고 명시적 안내 에러를 출력합니다.
 %
 % 5. 헤드리스 검증 한계
-%    - MATLAB R2022a에서 문법(checkcode 0경고), 1D 가우시안 커널 정규화,
-%      ScaleAndBiasShader 수식과 2치화 동치성, CPU 폴백 로직은 검증했으나,
-%      실제 OpenGL 컨텍스트에서의 GLOperator/셰이더 실행·화면 렌더링·JPG
-%      지각 품질은 로컬 MATLAB + PTB-3 GUI 환경에서 직접 확인해야 합니다.
+%    - MATLAB R2022a에서 문법(checkcode 0경고), 4*sigma 1D 가우시안 커널
+%      정규화, 블러 후 Mean/Otsu 임계값 계산, 순수 0/255 2치화 동치성,
+%      ScaleAndBiasShader 수식, CPU 폴백 로직은 검증했으나, 실제 OpenGL
+%      컨텍스트에서의 GLOperator/셰이더 실행·화면 렌더링·JPG 지각 품질은
+%      로컬 MATLAB + PTB-3 GUI 환경에서 직접 확인해야 합니다.
 % =========================================================================
 
 %% [Part 1] 기본 환경 초기화 및 상단 설정 파라미터
@@ -95,15 +102,16 @@ if ~isfile(inputImagePath)
     end
 end
 
-% Mooney 변환 초기 파라미터 (Reining & Wallis, 2024: 블러 강도가 핵심)
-initialBlurSigma  = 4.0;   % 가우시안 블러 표준편차 (px)
-blurStepSize      = 0.5;   % 위/아래 화살표 조절 단위
-minBlurSigma      = 0.5;
-maxBlurSigma      = 12.0;  % GPU 분리형 1D 커널 최대 폭 제한 고려(최대 73탭)
-thresholdStepSize = 5;     % 좌/우 화살표 조절 단위 (0~255 밝기)
-thresholdGain     = 1e6;   % PTB-3 ScaleAndBiasShader 계단 함수 이득
-jpegQuality       = 95;    % JPG 압축 번짐 최소화
-demoPreviewSec    = 2.0;   % 단축 데모 모드 결과 표시 시간(초)
+% Mooney 변환 초기 파라미터 (Reining & Wallis, 2024: 블러 2~6 px 권장, 블러 후 mean/otsu 임계값)
+initialBlurSigma       = 4.0;    % 가우시안 블러 표준편차 (px, 원논문 Exp.2 {2,4,6} 중앙값)
+blurStepSize           = 0.5;    % 위/아래 화살표 조절 단위
+minBlurSigma           = 0.5;
+maxBlurSigma           = 12.0;   % 4*sigma 절단 기준 1D 커널 최대 97탭
+defaultThresholdMethod = "mean"; % "mean" (원논문 기본 권장) 또는 "otsu" (Otsu 자동 임계값)
+thresholdStepSize      = 5;      % 좌/우 화살표 조절 단위 (0~255 밝기)
+thresholdGain          = 1e6;    % PTB-3 ScaleAndBiasShader 계단 함수 이득
+jpegQuality            = 95;     % JPG 압축 번짐 최소화
+demoPreviewSec         = 2.0;    % 단축 데모 모드 결과 표시 시간(초)
 
 % 입력 얼굴 사진 존재 여부 확인 (가짜 이미지 자동 생성 금지)
 if ~isfile(inputImagePath)
@@ -122,10 +130,12 @@ rawColorImage = imread(inputImagePath);
 grayFaceImage = convertToGrayscale(rawColorImage); % uint8, 0~255, 2D 행렬
 [origHeight, origWidth] = size(grayFaceImage);
 
-% 중앙값(median) 기반 초기 임계값 계산 (조명 편차에 강건)
-currentBlurSigma = initialBlurSigma;
-initialThreshold = round(median(double(grayFaceImage(:))));
-currentThreshold = initialThreshold;
+% 가우시안 블러(4*sigma 절단) 적용 후 영상에서 초기 임계값 계산 (Reining & Wallis, 2024)
+currentBlurSigma  = initialBlurSigma;
+initialBlurredCpu = applyGaussianBlurCpu(grayFaceImage, initialBlurSigma);
+initialThreshold  = computeMooneyThreshold(initialBlurredCpu, defaultThresholdMethod);
+currentThreshold  = initialThreshold;
+currentThrMethod  = defaultThresholdMethod;
 
 %% [Part 3] OS 자동 분기 및 PTB-3 PsychImaging 창 초기화 (Boilerplate_CrossOS.m 기반)
 if ismac && strcmp(computer('arch'), 'maci64')
@@ -197,6 +207,8 @@ try
     rightKey = KbName('RightArrow');
     upKey    = KbName('UpArrow');
     downKey  = KbName('DownArrow');
+    meanKey  = KbName('m');
+    otsuKey  = KbName('o');
     resetKey = KbName('r');
 
     KbReleaseWait;
@@ -206,27 +218,28 @@ try
     outputJpgPath = fullfile(dataDir, sprintf('%s_mooney_face_%s.jpg', subjectID, timeStamp));
 
     % 초기 Mooney 텍스처 생성
+    blurredFaceCpu = initialBlurredCpu;
+    mooneyMatrix   = makeMooneyBinaryCpu(blurredFaceCpu, currentThreshold);
     if gpuPipelineReady
         blurredTexture = Screen('TransformTexture', sourceTexture, blurOperator, [], blurredTexture);
         mooneyTexture  = Screen('TransformTexture', blurredTexture, thresholdOperator, [], mooneyTexture);
     else
-        blurredFaceCpu = applyGaussianBlurCpu(grayFaceImage, currentBlurSigma);
-        mooneyMatrix   = makeMooneyBinaryCpu(blurredFaceCpu, currentThreshold);
         mooneyTexture  = Screen('MakeTexture', window, mooneyMatrix);
     end
 
     if ~isInteractiveTuningMode
-        % [단축/자동 모드] 안내 문구 출력 전에 순수 Mooney 얼굴만 렌더링 후 캡처
+        % [단축/자동 모드] 화면 미리보기 표시 + 오프스크린 텍스처에서 원본 해상도 순수 0/255 저장
         Screen('FillRect', window, grayColor);
         Screen('DrawTexture', window, mooneyTexture, [], stimDisplayRect);
         previewOnset = Screen('Flip', window, [], 1);
 
-        capturedFace = Screen('GetImage', window, stimDisplayRect);
+        capturedFace = captureMooneyOutput(window, mooneyTexture, mooneyMatrix, ...
+            gpuPipelineReady, stimDisplayRect, grayColor);
         imwrite(capturedFace, outputJpgPath, 'Quality', jpegQuality);
         isSaved = true;
 
-        statusText = sprintf('Saved Mooney Face [%s] (sigma=%.1f, thr=%d)\n%s', ...
-            activePipeline, currentBlurSigma, currentThreshold, outputJpgPath);
+        statusText = sprintf('Saved Mooney Face [%s] (sigma=%.1f, thr=%d [%s])\n%s', ...
+            activePipeline, currentBlurSigma, currentThreshold, currentThrMethod, outputJpgPath);
         DrawFormattedText(window, statusText, 'center', stimDisplayRect(4) + 25, whiteColor);
         Screen('Flip', window);
 
@@ -237,29 +250,29 @@ try
             end
         end
     else
-        % [인터랙티브 튜닝 모드] GPU 셰이더/오퍼레이터 파라미터를 실시간 조절 후 캡처
+        % [인터랙티브 튜닝 모드] GPU 셰이더/오퍼레이터 파라미터를 실시간 조절 후 원본 해상도 저장
         needsReblur = false;
         needsRethr  = false;
         needsRedraw = true;
-        allowedKeys = [escKey, saveKey, spaceKey, leftKey, rightKey, upKey, downKey, resetKey];
+        allowedKeys = [escKey, saveKey, spaceKey, leftKey, rightKey, upKey, downKey, meanKey, otsuKey, resetKey];
         RestrictKeysForKbCheck(allowedKeys);
 
         while true
             if needsReblur
+                blurredFaceCpu = applyGaussianBlurCpu(grayFaceImage, currentBlurSigma);
                 if gpuPipelineReady
                     if ~isempty(blurOperator)
                         Screen('Close', blurOperator);
                     end
                     blurOperator   = createPtbGaussianBlurOperator(window, currentBlurSigma);
                     blurredTexture = Screen('TransformTexture', sourceTexture, blurOperator, [], blurredTexture);
-                else
-                    blurredFaceCpu = applyGaussianBlurCpu(grayFaceImage, currentBlurSigma);
                 end
                 needsReblur = false;
                 needsRethr  = true;
             end
 
             if needsRethr
+                mooneyMatrix = makeMooneyBinaryCpu(blurredFaceCpu, currentThreshold);
                 if gpuPipelineReady
                     updatePtbThresholdUniforms(thresholdShader, currentThreshold, thresholdGain);
                     mooneyTexture = Screen('TransformTexture', blurredTexture, thresholdOperator, [], mooneyTexture);
@@ -267,7 +280,6 @@ try
                     if ~isempty(mooneyTexture)
                         Screen('Close', mooneyTexture);
                     end
-                    mooneyMatrix  = makeMooneyBinaryCpu(blurredFaceCpu, currentThreshold);
                     mooneyTexture = Screen('MakeTexture', window, mooneyMatrix);
                 end
                 needsRethr  = false;
@@ -277,9 +289,9 @@ try
             if needsRedraw
                 Screen('FillRect', window, grayColor);
                 Screen('DrawTexture', window, mooneyTexture, [], stimDisplayRect);
-                guideText = sprintf(['[%s]  Blur Sigma: %.1f (Up/Down)   |   Threshold: %d (Left/Right)\n' ...
-                                     'R: Reset   |   S or SPACE: Save JPG & Finish   |   ESC: Exit'], ...
-                                     activePipeline, currentBlurSigma, currentThreshold);
+                guideText = sprintf(['[%s]  Blur Sigma: %.1f (Up/Down)   |   Threshold: %d [%s] (Left/Right)\n' ...
+                                     'M: Post-blur Mean  |  O: Post-blur Otsu  |  R: Reset  |  S/SPACE: Save JPG  |  ESC: Exit'], ...
+                                     activePipeline, currentBlurSigma, currentThreshold, currentThrMethod);
                 DrawFormattedText(window, guideText, 'center', stimDisplayRect(4) + 25, whiteColor);
                 Screen('Flip', window);
                 needsRedraw = false;
@@ -302,29 +314,43 @@ try
                 KbReleaseWait;
             elseif keyCode(rightKey)
                 currentThreshold = min(255, currentThreshold + thresholdStepSize);
+                currentThrMethod = "manual";
                 needsRethr = true;
                 KbReleaseWait;
             elseif keyCode(leftKey)
                 currentThreshold = max(0, currentThreshold - thresholdStepSize);
+                currentThrMethod = "manual";
+                needsRethr = true;
+                KbReleaseWait;
+            elseif keyCode(meanKey)
+                currentThreshold = computeMooneyThreshold(blurredFaceCpu, "mean");
+                currentThrMethod = "mean";
+                needsRethr = true;
+                KbReleaseWait;
+            elseif keyCode(otsuKey)
+                currentThreshold = computeMooneyThreshold(blurredFaceCpu, "otsu");
+                currentThrMethod = "otsu";
                 needsRethr = true;
                 KbReleaseWait;
             elseif keyCode(resetKey)
                 currentBlurSigma = initialBlurSigma;
                 currentThreshold = initialThreshold;
+                currentThrMethod = defaultThresholdMethod;
                 needsReblur = true;
                 KbReleaseWait;
             elseif keyCode(saveKey) || keyCode(spaceKey)
-                % 안내 문구 없이 순수 Mooney 얼굴만 백버퍼에 다시 그려 캡처 (11th week 패턴)
+                % 오프스크린 mooneyTexture에서 원본 해상도 순수 0/255 행렬 직접 추출 후 저장
                 Screen('FillRect', window, grayColor);
                 Screen('DrawTexture', window, mooneyTexture, [], stimDisplayRect);
                 saveOnset = Screen('Flip', window, [], 1);
 
-                capturedFace = Screen('GetImage', window, stimDisplayRect);
+                capturedFace = captureMooneyOutput(window, mooneyTexture, mooneyMatrix, ...
+                    gpuPipelineReady, stimDisplayRect, grayColor);
                 imwrite(capturedFace, outputJpgPath, 'Quality', jpegQuality);
                 isSaved = true;
 
-                doneText = sprintf('Saved! (%s)\nPipeline=%s, Sigma=%.1f, Threshold=%d', ...
-                    outputJpgPath, activePipeline, currentBlurSigma, currentThreshold);
+                doneText = sprintf('Saved! (%s)\nPipeline=%s, Sigma=%.1f, Threshold=%d [%s]', ...
+                    outputJpgPath, activePipeline, currentBlurSigma, currentThreshold, currentThrMethod);
                 DrawFormattedText(window, doneText, 'center', stimDisplayRect(4) + 25, whiteColor);
                 Screen('Flip', window);
                 KbReleaseWait;
@@ -348,9 +374,10 @@ try
     logData(1).OutputFile       = string(outputJpgPath);
     logData(1).OrigWidthPx      = origWidth;
     logData(1).OrigHeightPx     = origHeight;
-    logData(1).CapturedWidthPx  = displayWidth;
-    logData(1).CapturedHeightPx = displayHeight;
+    logData(1).CapturedWidthPx  = size(capturedFace, 2);
+    logData(1).CapturedHeightPx = size(capturedFace, 1);
     logData(1).BlurSigma        = currentBlurSigma;
+    logData(1).ThresholdMethod  = currentThrMethod;
     logData(1).ThresholdValue   = currentThreshold;
     logData(1).JpegQuality      = jpegQuality;
     logData(1).Saved            = double(isSaved);
@@ -476,11 +503,70 @@ function [preOffset, postOffset] = computeScaleAndBiasParams(thresholdVal)
 end
 
 function kernel1D = buildGaussianKernel1D(blurSigma)
-    % Add2DSeparableConvolutionToGLOperator 요구사항: 홀수 길이 1D 정규화 커널
-    kernelRadius = max(1, ceil(3 * blurSigma));
+    % Reining & Wallis (2024, p. 9): 가우시안 커널을 4*sigma에서 절단 (홀수 길이 1D 정규화)
+    kernelRadius = max(1, ceil(4 * blurSigma));
     x = -kernelRadius:kernelRadius;
     kernel1D = exp(-(x .^ 2) / (2 * blurSigma ^ 2));
     kernel1D = kernel1D / sum(kernel1D);
+end
+
+function thresholdVal = computeMooneyThreshold(blurredImage, methodName)
+    % 블러 적용 후 영상에서 전역 임계값 계산 (Reining & Wallis, 2024)
+    % - "mean" (기본): 블러 영상의 전체 픽셀 평균 밝기
+    % - "otsu": 클래스 간 분산을 최대화하는 Otsu 자동 임계값 (툴박스 비의존 구현)
+    imgUint8 = uint8(round(min(max(double(blurredImage), 0), 255)));
+    if string(methodName) == "otsu"
+        thresholdVal = computeOtsuThresholdUint8(imgUint8);
+    else
+        thresholdVal = round(mean(double(imgUint8(:))));
+    end
+end
+
+function thresholdVal = computeOtsuThresholdUint8(imgUint8)
+    % 순수 MATLAB Otsu (1979) 구현: 0~255 히스토그램 기준 클래스 간 분산 최대화
+    counts = histcounts(double(imgUint8(:)), -0.5:1:255.5);
+    probs  = counts / sum(counts);
+    omega  = cumsum(probs);
+    mu     = cumsum(probs .* (0:255));
+    muT    = mu(end);
+
+    denom = omega .* (1 - omega);
+    sigmaB2 = zeros(1, 256);
+    validMask = denom > 0;
+    sigmaB2(validMask) = ((muT * omega(validMask) - mu(validMask)) .^ 2) ./ denom(validMask);
+
+    [~, bestIdx] = max(sigmaB2);
+    thresholdVal = bestIdx - 1; % 0~255 밝기 임계값
+end
+
+function capturedFace = captureMooneyOutput(window, mooneyTexture, mooneyMatrix, ...
+    gpuPipelineReady, stimDisplayRect, grayColor)
+    % 원본 해상도의 순수 2치화(0/255) Mooney 이미지 추출:
+    % 1순위: 오프스크린 PTB-3 mooneyTexture에서 원본 해상도 직접 읽기 (bilinear 보간 0)
+    % 2순위: CPU 폴백 경로의 순수 2치화 행렬(mooneyMatrix) 사용
+    % 3순위: 화면 캡처 폴백 시 filterMode=0(최근접 보간) 명시 후 캡처
+    if gpuPipelineReady
+        try
+            rawTex = Screen('GetImage', mooneyTexture);
+            if ndims(rawTex) == 3
+                rawGray = rawTex(:, :, 1);
+            else
+                rawGray = rawTex;
+            end
+            capturedFace = uint8(255 * (rawGray >= 128));
+            return;
+        catch
+            % 일부 OpenGL 드라이버에서 오프스크린 텍스처 GetImage 실패 시 최근접 보간 화면 캡처 폴백
+            Screen('FillRect', window, grayColor);
+            Screen('DrawTexture', window, mooneyTexture, [], stimDisplayRect, [], 0);
+            Screen('Flip', window, [], 1);
+            rawScreen = Screen('GetImage', window, stimDisplayRect);
+            capturedFace = uint8(255 * (rawScreen(:, :, 1) >= 128));
+            return;
+        end
+    else
+        capturedFace = uint8(255 * (mooneyMatrix >= 128));
+    end
 end
 
 function grayImage = convertToGrayscale(inputImage)

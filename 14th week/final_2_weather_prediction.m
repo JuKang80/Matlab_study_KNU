@@ -41,7 +41,7 @@
 % - 구체적인 내용이 없으면 스스로 생각하기
 %
 % =========================================================================
-% [구현 초안 v2 안내 — Issue #24 한시적 예외 · 원논문(4블록) & PTB-3 정합화]
+% [구현 초안 v3 안내 — Issue #24/#26 · 원논문 Fig. 1 디지털화 & PTB-3 정합화]
 % 1. 원논문 및 표준 절차 근거
 %    - 본 과제 스펙의 직접 출처:
 %      Seger, C. A., & Cincotta, C. M. (2005). The roles of the caudate
@@ -62,33 +62,39 @@
 %      KbName, KbCheck, KbReleaseWait, RestrictKeysForKbCheck, GetSecs
 %
 % 3. 원논문(Seger & Cincotta, 2005) vs 과제 스펙 정합 및 차이
-%    - [4블록 층화 구조 — 원논문 정합] 본 실험 640시행을 4블록 x 160시행으로
-%      층화해 매 블록마다 기저선 40 + 8개 자극 각 15회(총 160시행)가 균등
-%      배치되며, 전체 Sun/Rain 확률 개수(60/0, 54/6, 48/12, 30/30)는 정확히
-%      보존됩니다. 학습 곡선 분석을 위해 Block과 OptimalChoice(우세 범주
-%      선택 여부)를 CSV에 함께 기록합니다.
+%    - [8개 5선분 자극 정밀 디지털화] buildStimulusPatterns()에 Final Test.pdf
+%      p.2 [그림] 자극 예시 및 Seger & Cincotta (2005) Fig. 1(4행x2열)의
+%      연결·교차된 8개 5선분 도형을 모두 디지털화했습니다. 8개 패턴 모두
+%      동일 길이 선분 5개(수직 0° 2개, 서로 평행한 +105° 2개, +45° 1개;
+%      -105° 0개)로 구성됩니다.
+%    - [배경색 — 원논문 Fig. 1 및 과제 예시 정합] 원논문 Fig. 1과 Final
+%      Test.pdf p.2 그림("large black plus sign")에 맞춰 흰 배경 + 검은
+%      선분/고정점을 사용합니다(Part 3 상단 1줄로 회색 배경 전환 가능).
+%    - [블록 구조 — 과제 자유 휴식 기준 4블록 층화] 원논문(Seger & Cincotta,
+%      2005, p. 2943)은 fMRI 스캐너 메모리 제한으로 2개 스캔(326시행 + 314시행)
+%      진행 후 학습 분석 시 3개 블록(블록당 약 Base 53, Det 40, Prob 80, Ran 40)
+%      으로 나누었습니다. 본 스크립트는 Final Test.pdf p.2 "쉬는 시간을 제시
+%      하거나 ... 절차는 자유" 지시에 따라 행동 실험에서 정수 층화가 깔끔한
+%      4블록 x 160시행(매 블록 기저선 40 + 8자극 각 15회)을 사용합니다.
 %    - [기저선 길이 차이] 원논문은 optseq2로 1,500~4,500 ms 지터를 주었으나,
 %      본 과제는 3,000 ms 고정으로 명시되어 있어 과제 스펙(3,000 ms 고정)을
 %      따릅니다.
 %    - [2,000 ms 응답 구간 유지 — 방식 A] 기저선(3,000 ms)과 일반 시행 총
 %      길이(2,000+250+500+250 = 3,000 ms)를 맞추기 위해 조기 응답 시에도
-%      최초 응답·RT만 기록하고 2,000 ms를 모두 유지합니다.
-%    - [연속 동일 유형 방지] 원논문은 인접 동일 유형이 가끔 나올 수 있도록
-%      허용했으나, 과제 스펙 및 가이드 5-2 검산 기준에 따라 블록 경계 포함
-%      전체 시행에서 인접 TrialType 연속 0회 및 동일 StimID 연속 0회를 보장
-%      합니다.
-%    - [Counterbalance] 참가자 번호(subjectNumber) 기준 8x8 Latin square로
-%      8개 자극 <-> 8개 조건을 8명마다 정확히 1회씩 균형 배정합니다.
+%      최초 응답·RT만 기록하고 2,000 ms를 모두 유지합니다. 무응답 타임아웃 시
+%      Correct=0, OptimalChoice=NaN으로 오선택(0)과 구분 기록합니다.
+%    - [연속 동일 유형 방지] 과제 스펙 및 가이드 5-2 검산 기준에 따라 블록
+%      경계 포함 전체 시행에서 인접 TrialType 연속 0회 및 동일 StimID 연속
+%      0회를 보장합니다.
+%    - [Counterbalance] 참가자 번호(subjectNumber) 기준 8명 코호트 시드로
+%      행·열을 무작위화한 균형 8x8 Latin square를 사용해 참가자마다 랜덤
+%      배정하면서도 8명마다 모든 자극-조건을 정확히 1회씩 균형 배정합니다.
 %
-% 4. TODO [이미지/좌표 자극 협의 대기 — Issue #24]
-%    - buildPlaceholderStimulusPatterns()의 8개 패턴 좌표 표는 Final Test.pdf
-%      p.2 그림(및 Seger & Cincotta, 2005 Fig. 1) 확인 전 임시 플레이스홀더
-%      입니다(모든 패턴 동일 길이 5선분: 수직 0도 2개, ±105도 2개, 45도 1개).
-%
-% 5. 헤드리스 검증 한계
-%    - 640시행 4블록 층화 수치, 확률 개수, 블록 경계 포함 연속 0회, 8x8
-%      counterbalance는 MATLAB R2022a에서 검증했으나, PTB-3 창 렌더링·8개
-%      선분 패턴 시각 확인·프레임 타이밍은 로컬 GUI에서 직접 확인하세요.
+% 4. 헤드리스 검증 한계
+%    - 640시행 4블록 층화 수치, 확률 개수, 8개 디지털화 도형 기하(선분 5개·
+%      동일 길이·[0,0,105,105,45] 각도·시각 렌더링 대조), 블록 경계 포함
+%      연속 0회, 무작위 균형 Latin square counterbalance는 MATLAB R2022a에서
+%      검증했으나, 실제 PTB-3 창 렌더링·프레임 타이밍은 로컬 GUI에서 확인하세요.
 % =========================================================================
 
 %% [Part 1] 기본 환경 초기화 및 상단 설정 파라미터
@@ -114,9 +120,9 @@ blankAfterFbSec     = 0.25; % 피드백 후 빈 화면 (합계 3.00초)
 baselineDurationSec = 3.00; % 기저선 고정점 유지 시간 (과제 스펙: 3,000ms 고정)
 
 % 자극 그리기 파라미터
-segmentLengthPx = 60;  % 5개 선분의 공통 길이 (px)
-segmentWidthPx  = 4;   % 선분 두께 (px)
-fixationHalfPx  = 24;  % 기저선 큰 고정점(+) 반길이 (px)
+segmentLengthPx = 90;  % 5개 선분의 공통 길이 (px) — 도형 전체 폭 약 160~210 px
+segmentWidthPx  = 3;   % 선분 두께 (px)
+fixationHalfPx  = 24;  % 기저선 큰 검은 고정점(+) 반길이 (px)
 fixationWidthPx = 4;
 
 % 난수 시드 초기화 및 기록
@@ -134,11 +140,11 @@ if ~isfolder(dataDir)
 end
 
 %% [Part 2] 8개 자극 패턴, Counterbalance 매핑, 4블록 층화 시행표 사전 생성
-% 1) 8개 자극 패턴 정의 (TODO: Final Test.pdf p.2 확인 후 좌표 확정)
-stimPatterns = buildPlaceholderStimulusPatterns();
+% 1) Final Test.pdf p.2 & Seger & Cincotta (2005) Fig. 1의 8개 5선분 패턴 정의
+stimPatterns = buildStimulusPatterns();
 
-% 2) 참가자 번호 기반 8x8 Latin Square Counterbalance (자극 1~8 <-> 조건 1~8)
-[counterbalanceGroup, conditionDefs, stimToCondMap] = ...
+% 2) 참가자 번호 기반 코호트 시드 무작위 균형 8x8 Latin Square Counterbalance
+[cohortID, counterbalanceGroup, conditionDefs, stimToCondMap] = ...
     buildCounterbalancedMapping(subjectNumber);
 
 % 3) 전체 시행표 생성 (블록별 층화 + 정확한 확률 라벨 + 블록 경계 포함 연속 0회)
@@ -176,9 +182,14 @@ try
     screenNumber = max(screens);
     whiteColor   = WhiteIndex(screenNumber);
     blackColor   = BlackIndex(screenNumber);
-    grayColor    = round(GrayIndex(screenNumber));
 
-    [window, windowRect] = Screen('OpenWindow', screenNumber, grayColor, openWindowRect);
+    % [배경색 설정] 원논문(Seger & Cincotta, 2005, Fig. 1) 및 Final Test.pdf p.2
+    % 자극 예시 기준 흰 배경 + 검은 선분으로 변경 (필요 시 GrayIndex(screenNumber)로 전환 가능)
+    bgColor       = whiteColor;
+    fgTextColor   = blackColor;
+    hintTextColor = [90, 90, 90];
+
+    [window, windowRect] = Screen('OpenWindow', screenNumber, bgColor, openWindowRect);
     Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
     Screen('TextSize', window, 26);
     HideCursor;
@@ -214,13 +225,14 @@ try
         'Respond within 2 seconds. Press ESC anytime to abort.\n\n' ...
         'Press SPACE to start Block 1'], totalTrials, numBlocks);
 
-    Screen('FillRect', window, grayColor);
-    DrawFormattedText(window, introText, 'center', 'center', whiteColor);
+    Screen('FillRect', window, bgColor);
+    DrawFormattedText(window, introText, 'center', 'center', fgTextColor);
     Screen('Flip', window);
     waitForSpaceOrEsc(spaceKey, escKey);
 
     %% [Part 5] 메인 실험 루프 (시간 순서에 따른 시행 제시)
-    previousBlock = 1;
+    previousBlock      = 1;
+    nextTrialStartTime = [];
 
     for trialIdx = 1:totalTrials
         currentTrial = trialTable(trialIdx, :);
@@ -231,14 +243,18 @@ try
         majorityCat  = currentTrial.MajorityCategory;
         trueOutcome  = currentTrial.TrueOutcome;
 
-        % 블록 전환 시 휴식 화면 (Seger & Cincotta 4블록 구조 대응)
+        % 블록 전환 시 휴식 화면 (과제 자유 휴식 절차: 4블록 균등 휴식)
         if blockNum ~= previousBlock
+            if ~isempty(nextTrialStartTime)
+                waitUntilTimeWithEsc(nextTrialStartTime, escKey);
+                nextTrialStartTime = [];
+            end
             breakText = sprintf([ ...
                 'Block %d / %d completed! (%d / %d trials)\n\n' ...
                 'Rest your eyes and press SPACE to start Block %d.'], ...
                 previousBlock, numBlocks, trialIdx - 1, totalTrials, blockNum);
-            Screen('FillRect', window, grayColor);
-            DrawFormattedText(window, breakText, 'center', 'center', whiteColor);
+            Screen('FillRect', window, bgColor);
+            DrawFormattedText(window, breakText, 'center', 'center', fgTextColor);
             Screen('Flip', window);
             waitForSpaceOrEsc(spaceKey, escKey);
             previousBlock = blockNum;
@@ -246,13 +262,19 @@ try
 
         if trialType == "Baseline"
             % -------------------------------------------------------------
-            % [기저선 시행] 고정점(+) 3,000 ms 고정 제시 (무응답·무피드백)
+            % [기저선 시행] 큰 검은 고정점(+) 3,000 ms 고정 제시 (무응답·무피드백)
             % -------------------------------------------------------------
-            Screen('FillRect', window, grayColor);
+            Screen('FillRect', window, bgColor);
             Screen('DrawLines', window, fixationCoords, fixationWidthPx, blackColor, [centerX, centerY], 2);
-            baselineOnset = Screen('Flip', window);
+            if isempty(nextTrialStartTime)
+                baselineOnset = Screen('Flip', window);
+            else
+                waitUntilTimeWithEsc(nextTrialStartTime - ifi, escKey);
+                baselineOnset = Screen('Flip', window, nextTrialStartTime);
+            end
 
-            waitUntilTimeWithEsc(baselineOnset + baselineDurationSec - 0.5 * ifi, escKey);
+            nextTrialStartTime = baselineOnset + baselineDurationSec - 0.5 * ifi;
+            waitUntilTimeWithEsc(nextTrialStartTime - ifi, escKey);
 
             responseKey      = "None";
             responseCategory = "None";
@@ -264,15 +286,19 @@ try
             % [일반 시행] 자극+응답(2,000ms) -> 빈 화면(250ms)
             %             -> 피드백(500ms) -> 빈 화면(250ms)
             % -------------------------------------------------------------
-            KbReleaseWait;
-
             % 1) 5개 선분 자극 제시 + 응답 대기 (고정 2,000 ms 유지)
-            Screen('FillRect', window, grayColor);
+            Screen('FillRect', window, bgColor);
             Screen('DrawLines', window, precomputedPatterns{stimID}, ...
                 segmentWidthPx, blackColor, [centerX, centerY], 2);
             DrawFormattedText(window, 'F: SUN          J: RAIN', ...
-                'center', centerY + 200, whiteColor);
-            stimOnset = Screen('Flip', window);
+                'center', centerY + 210, hintTextColor);
+            if isempty(nextTrialStartTime)
+                KbReleaseWait;
+                stimOnset = Screen('Flip', window);
+            else
+                waitUntilTimeWithEsc(nextTrialStartTime - ifi, escKey);
+                stimOnset = Screen('Flip', window, nextTrialStartTime);
+            end
 
             responseKey      = "None";
             responseCategory = "None";
@@ -306,46 +332,45 @@ try
             RestrictKeysForKbCheck([]);
 
             % 2) 빈 화면 (250 ms)
-            Screen('FillRect', window, grayColor);
+            Screen('FillRect', window, bgColor);
             blank1Onset = Screen('Flip', window, stimOnset + stimDurationSec - 0.5 * ifi);
 
-            % 3) 피드백 판정 및 제시 (500 ms)
+            % 3) 피드백 판정 및 제시 (500 ms — 흰 배경 가독성 높은 진한 색상)
             if ~hasResponded
                 isCorrect     = 0;
                 feedbackText  = 'No Response';
-                feedbackColor = [255, 220, 80];
+                feedbackColor = [190, 110, 0];
             elseif responseCategory == trueOutcome
                 isCorrect     = 1;
                 feedbackText  = 'Correct!';
-                feedbackColor = [40, 220, 80];
+                feedbackColor = [0, 140, 50];
             else
                 isCorrect     = 0;
                 feedbackText  = 'Incorrect';
-                feedbackColor = [240, 70, 70];
+                feedbackColor = [200, 30, 30];
             end
 
-            % 원논문 학습 지표: 우세 범주(MajorityCategory) 선택 여부 (Random은 NaN)
-            if majorityCat == "None"
+            % 원논문 학습 지표: 우세 범주(MajorityCategory) 선택 여부 (Random 및 무응답은 NaN)
+            if majorityCat == "None" || ~hasResponded
                 isOptimalChoice = NaN;
-            elseif ~hasResponded
-                isOptimalChoice = 0;
             else
                 isOptimalChoice = double(responseCategory == majorityCat);
             end
 
-            Screen('FillRect', window, grayColor);
+            Screen('FillRect', window, bgColor);
             DrawFormattedText(window, feedbackText, 'center', 'center', feedbackColor);
             feedbackOnset = Screen('Flip', window, blank1Onset + blankBeforeFbSec - 0.5 * ifi);
 
-            % 4) 피드백 후 빈 화면 (250 ms)
-            Screen('FillRect', window, grayColor);
-            blank2Onset = Screen('Flip', window, feedbackOnset + feedbackDurationSec - 0.5 * ifi);
-            waitUntilTimeWithEsc(blank2Onset + blankAfterFbSec - 0.5 * ifi, escKey);
+            % 4) 피드백 후 빈 화면 (250 ms — 다음 시행 Flip 시각으로 예약 연결)
+            Screen('FillRect', window, bgColor);
+            blank2Onset        = Screen('Flip', window, feedbackOnset + feedbackDurationSec - 0.5 * ifi);
+            nextTrialStartTime = blank2Onset + blankAfterFbSec - 0.5 * ifi;
         end
 
-        % 5) 시행 결과 1행 기록 (가이드 5-1 영문 컬럼명 + Block/OptimalChoice 추가)
+        % 5) 시행 결과 1행 기록 (가이드 5-1 영문 컬럼명 + Cohort/Block/OptimalChoice)
         logData(trialIdx).SubjectID           = string(subjectID);
         logData(trialIdx).SubjectNumber       = subjectNumber;
+        logData(trialIdx).CohortID            = cohortID;
         logData(trialIdx).CounterbalanceGroup = counterbalanceGroup;
         logData(trialIdx).Block               = blockNum;
         logData(trialIdx).Trial               = trialIdx;
@@ -362,15 +387,18 @@ try
     end
 
     %% [Part 6] 종료 안내 화면 및 결과 CSV 저장
-    Screen('FillRect', window, grayColor);
-    DrawFormattedText(window, 'Experiment Finished! Thank you.', 'center', 'center', whiteColor);
+    if ~isempty(nextTrialStartTime)
+        waitUntilTimeWithEsc(nextTrialStartTime, escKey);
+    end
+    Screen('FillRect', window, bgColor);
+    DrawFormattedText(window, 'Experiment Finished! Thank you.', 'center', 'center', fgTextColor);
     endOnset = Screen('Flip', window);
-    Screen('FillRect', window, grayColor);
+    Screen('FillRect', window, bgColor);
     Screen('Flip', window, endOnset + 2.0 - 0.5 * ifi);
 
     savedCsvPath  = saveWeatherResultsCsv(logData, dataDir, subjectID, false);
     savedMetaPath = saveWeatherMetaMat(dataDir, subjectID, randomSeedInfo, ...
-        counterbalanceGroup, conditionDefs, stimToCondMap, isShortDemoMode);
+        cohortID, counterbalanceGroup, conditionDefs, stimToCondMap, isShortDemoMode);
 
     %% [Part 7] 정상 종료 및 자원 해제
     RestrictKeysForKbCheck([]);
@@ -412,37 +440,100 @@ function [trialsPerStimulus, baselineTrials, numBlocks] = getWeatherBlockConfig(
         numBlocks         = 2;
     else
         trialsPerStimulus = 60;  % 8자극 x 60 = 480 (확정120, 확률240, 랜덤120)
-        baselineTrials    = 160; % 총 640시행 (Seger & Cincotta 4블록 x 160시행)
+        baselineTrials    = 160; % 총 640시행 (과제 자유 휴식 기준 4블록 x 160시행 정수 층화)
         numBlocks         = 4;
     end
 end
 
-function stimPatterns = buildPlaceholderStimulusPatterns()
-    % TODO [TBD - 이미지 자극 협의 Issue #24]:
-    %   Final Test.pdf p.2 자극 그림(및 Seger & Cincotta, 2005 Fig. 1) 확인 후
-    %   아래 8개 패턴의 (dx, dy, angleDeg) 좌표 표를 최종 값으로 확정하세요.
+function stimPatterns = buildStimulusPatterns()
+    % Final Test (1).pdf p.2 [그림] 자극 예시 및 Seger & Cincotta (2005) Fig. 1 (4행x2열)
+    % 8개 5선분 패턴의 정밀 디지털화 좌표표 (정규화 단위: 선분 길이 L = 1.0 기준).
     %
-    % 각도 규칙: 0도 = 수직(위-아래), 시계방향 양수(+).
-    %   - 모든 8개 패턴은 길이가 같은 5개 선분으로 구성:
-    %     수직(0도) 2개, 수직에서 ~105도(+105도/-105도) 2개, 45도 1개.
-    patternSpecs = { ...
-        % [dx_px,  dy_px,  angleDeg] (행 1~5 = 선분 5개)
-        [-75, -35,   0;  -20,  40,   0;   35, -45, 105;   65,  30, -105;   0,  -5,  45]; % Stim 1 (TBD)
-        [-65,  35,   0;   70, -30,   0;  -35, -45, 105;   20,  45, -105;  10, -10,  45]; % Stim 2 (TBD)
-        [-45, -55,   0;   45,  55,   0;  -65,  25, -105;  65, -25,  105;   0,   0,  45]; % Stim 3 (TBD)
-        [-80,   0,   0;   80,   0,   0;    0, -60, 105;    0,  60, -105;  20, -15,  45]; % Stim 4 (TBD)
-        [-30, -60,   0;   30, -60,   0;  -65,  35, 105;   65,  35, -105;   0,  15,  45]; % Stim 5 (TBD)
-        [-30,  60,   0;   30,  60,   0;  -65, -35, -105;  65, -35,  105;   0, -15,  45]; % Stim 6 (TBD)
-        [-70, -45,   0;   15,  50,   0;   60, -50, -105; -35,  20,  105;  45,  15,  45]; % Stim 7 (TBD)
-        [ 70,  45,   0;  -15, -50,   0;  -60,  50,  105;  35, -20, -105; -45, -15,  45]  % Stim 8 (TBD)
+    % 각도 규칙 (PTB 화면 좌표: +x 오른쪽, +y 아래쪽; 0도 = 수직, 시계방향 양수):
+    %   - 수직(0°) 2개: 방향 벡터 [0, 1]
+    %   - 평행 +105° 2개: 방향 벡터 [sind(105), -cosd(105)] = [+0.9659, +0.2588] (좌상->우하 \)
+    %   - +45° 1개: 방향 벡터 [sind(45), -cosd(45)] = [+0.7071, -0.7071] (좌하->우상 /)
+    %   * 모든 8개 패턴은 [0, 0, 105, 105, 45]로 구성되며 -105° 선분은 0개입니다.
+    uX = sind(105);  uY = -cosd(105); % +105° 단위 벡터 (+0.9659, +0.2588)
+    dX = sind(45);   dY = -cosd(45);  % +45° 단위 벡터  (+0.7071, -0.7071)
+
+    % 각 행: [선분중심_xNorm, 선분중심_yNorm, angleDeg] (행 1~5 = V1, V2, S1(+105), S2(+105), D(+45))
+    rawSpecs = { ...
+        % Stim 1 (Fig. 1 Row 1, Left)
+        [ 0.00,               0.50,               0; ...
+          0.28,               0.88,               0; ...
+          0.04 * uX,          1.00 + 0.04 * uY, 105; ...
+          0.28 + 0.50 * uX,   0.64 + 0.50 * uY, 105; ...
+          0.28 + uX - 0.5*dX, 0.64 + uY - 0.5*dY, 45]; ...
+
+        % Stim 2 (Fig. 1 Row 1, Right)
+        [ 0.00,               0.50,               0; ...
+          0.13,               0.50 + 0.13 * uY,   0; ...
+          0.50 * uX,          1.00 + 0.50 * uY, 105; ...
+          0.50 * uX,          0.78 + 0.50 * uY, 105; ...
+          0.29 + 0.50 * dX,   1.16 + 0.50 * dY,  45]; ...
+
+        % Stim 3 (Fig. 1 Row 2, Left)
+        [ 0.00,               0.50,               0; ...
+          uX,                 0.60,               0; ...
+          0.50 * uX,          0.45 + 0.50 * uY, 105; ...
+          uX - 0.06 + 0.5*uX, 0.43 + 0.50 * uY, 105; ...
+          uX - 0.50 * dX,     0.45 + uY - 0.5*dY, 45]; ...
+
+        % Stim 4 (Fig. 1 Row 2, Right)
+        [ 0.10,               0.50,               0; ...
+          0.00,               1.10,               0; ...
+          0.50 * uX,          0.66 + 0.50 * uY, 105; ...
+         -0.04 + 0.50 * uX,   1.25 + 0.50 * uY, 105; ...
+          0.48 + 0.50 * dX,   0.66 + 0.50*uY + 0.50*dY, 45]; ...
+
+        % Stim 5 (Fig. 1 Row 3, Left)
+        [ 0.00,               0.95,               0; ...
+          dX + uX,            1.45 + dY + uY - 0.50, 0; ...
+          dX + 0.50 * uX,     1.45 + dY + 0.50 * uY, 105; ...
+         -0.04 + 0.50 * uX,   1.44 + 0.50 * uY, 105; ...
+          0.50 * dX,          1.45 + 0.50 * dY,  45]; ...
+
+        % Stim 6 (Fig. 1 Row 3, Right)
+        [ 0.00,               0.50,               0; ...
+          uX,                 uY + 0.50,          0; ...
+          0.50 * uX,          0.50 * uY,        105; ...
+          uX + 0.50 * uX,     uY + 0.03 + 0.50 * uY, 105; ...
+          uX + 0.50 * dX,     uY + 0.50 * dY,    45]; ...
+
+        % Stim 7 (Fig. 1 Row 4, Left)
+        [ 0.00,               0.50,               0; ...
+          uX,                 uY + 0.50,          0; ...
+          0.50 * uX,          0.50 * uY,        105; ...
+         -0.10 * uX,          1.00 - 0.10 * uY, 105; ...
+          uX - 0.50 * dX,     uY + 1.00 - 0.50 * dY, 45]; ...
+
+        % Stim 8 (Fig. 1 Row 4, Right)
+        [ 0.50 * uX,          0.50 * uY + 0.50,   0; ...
+          uX,                 uY + 0.05,          0; ...
+          0.50 * uX,          0.50 * uY,        105; ...
+          uX - 0.08 + 0.5*uX, uY + 0.53 + 0.50 * uY, 105; ...
+         -0.50 * dX,         -0.50 * dY,         45] ...
     };
 
-    stimPatterns = struct('dx', {}, 'dy', {}, 'angleDeg', {});
-    for idx = 1:numel(patternSpecs)
-        spec = patternSpecs{idx};
-        stimPatterns(idx).dx       = spec(:, 1)';
-        stimPatterns(idx).dy       = spec(:, 2)';
-        stimPatterns(idx).angleDeg = spec(:, 3)';
+    % 각 도형의 외곽 경계 상자(bounding box) 중심을 (0, 0)으로 자동 정렬
+    stimPatterns = struct('dxNorm', {}, 'dyNorm', {}, 'angleDeg', {});
+    for idx = 1:numel(rawSpecs)
+        spec = rawSpecs{idx};
+        cx = spec(:, 1)';
+        cy = spec(:, 2)';
+        ang = spec(:, 3)';
+
+        hx = 0.5 * sind(ang);
+        hy = -0.5 * cosd(ang);
+        allX = [cx - hx, cx + hx];
+        allY = [cy - hy, cy + hy];
+        centerOffsetX = (min(allX) + max(allX)) / 2;
+        centerOffsetY = (min(allY) + max(allY)) / 2;
+
+        stimPatterns(idx).dxNorm   = cx - centerOffsetX;
+        stimPatterns(idx).dyNorm   = cy - centerOffsetY;
+        stimPatterns(idx).angleDeg = ang;
     end
 end
 
@@ -451,19 +542,21 @@ function relCoords = buildPatternRelativeLineCoords(patternStruct, segmentLength
     halfLen = segmentLengthPx / 2;
     deltaX  = halfLen * sind(patternStruct.angleDeg);
     deltaY  = -halfLen * cosd(patternStruct.angleDeg);
+    centerX = patternStruct.dxNorm * segmentLengthPx;
+    centerY = patternStruct.dyNorm * segmentLengthPx;
 
-    numSegments = numel(patternStruct.dx);
+    numSegments = numel(patternStruct.dxNorm);
     relCoords   = zeros(2, numSegments * 2);
     startCols   = 1:2:(numSegments * 2);
     endCols     = 2:2:(numSegments * 2);
 
-    relCoords(1, startCols) = patternStruct.dx - deltaX;
-    relCoords(2, startCols) = patternStruct.dy - deltaY;
-    relCoords(1, endCols)   = patternStruct.dx + deltaX;
-    relCoords(2, endCols)   = patternStruct.dy + deltaY;
+    relCoords(1, startCols) = centerX - deltaX;
+    relCoords(2, startCols) = centerY - deltaY;
+    relCoords(1, endCols)   = centerX + deltaX;
+    relCoords(2, endCols)   = centerY + deltaY;
 end
 
-function [counterbalanceGroup, conditionDefs, stimToCondMap] = buildCounterbalancedMapping(subjectNumber)
+function [cohortID, counterbalanceGroup, conditionDefs, stimToCondMap] = buildCounterbalancedMapping(subjectNumber)
     % 8개 확률 조건 정의 (Seger & Cincotta, 2005 / 과제 2.2)
     conditionDefs = table( ...
         (1:8)', ...
@@ -474,10 +567,19 @@ function [counterbalanceGroup, conditionDefs, stimToCondMap] = buildCounterbalan
         ["Sun"; "Rain"; "Sun"; "Sun"; "Rain"; "Rain"; "None"; "None"], ...
         'VariableNames', {'CondID', 'TrialType', 'Contingency', 'SunProb', 'MajorityCategory'});
 
-    % 8x8 균형 Latin square (비순차 고정 치환 -> 참가자 8명마다 모든 자극-조건 1회 균형)
-    baseOrder = [3, 7, 1, 6, 4, 8, 2, 5];
+    % 코호트 시드 무작위 균형 8x8 Latin Square:
+    % - 8명 단위 코호트마다 행·열을 독립적으로 무작위 치환해 참가자별 랜덤 배정과
+    %   8명 단위 완전 counterbalance(모든 자극이 모든 조건에 정확히 1회)를 동시에 보장
+    cohortID            = floor((subjectNumber - 1) / 8) + 1;
     counterbalanceGroup = mod(subjectNumber - 1, 8) + 1;
-    stimToCondMap = circshift(baseOrder, [0, counterbalanceGroup - 1]);
+
+    cohortStream = RandStream('mt19937ar', 'Seed', 202500 + cohortID);
+    baseLatinSq  = mod((0:7)' + (0:7), 8) + 1;
+    rowPerm      = randperm(cohortStream, 8);
+    colPerm      = randperm(cohortStream, 8);
+    randLatinSq  = baseLatinSq(rowPerm, colPerm);
+
+    stimToCondMap = randLatinSq(counterbalanceGroup, :);
 end
 
 function trialTable = buildWeatherTrialTable(trialsPerStimulus, baselineTrials, numBlocks, conditionDefs, stimToCondMap)
@@ -666,10 +768,10 @@ function filePath = saveWeatherResultsCsv(logData, dataDir, subjectID, isAborted
 end
 
 function metaPath = saveWeatherMetaMat(dataDir, subjectID, randomSeedInfo, ...
-    counterbalanceGroup, conditionDefs, stimToCondMap, isShortDemoMode)
+    cohortID, counterbalanceGroup, conditionDefs, stimToCondMap, isShortDemoMode)
     timeStr  = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     metaPath = fullfile(dataDir, sprintf('%s_weather_meta_%s.mat', subjectID, timeStr));
-    save(metaPath, 'subjectID', 'randomSeedInfo', 'counterbalanceGroup', ...
+    save(metaPath, 'subjectID', 'randomSeedInfo', 'cohortID', 'counterbalanceGroup', ...
         'conditionDefs', 'stimToCondMap', 'isShortDemoMode');
 end
 

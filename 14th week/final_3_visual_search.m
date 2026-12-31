@@ -61,31 +61,40 @@
 %    - 타이밍·입력: Screen('GetFlipInterval'), Screen('Flip', window, when),
 %      KbName, KbCheck, KbReleaseWait, RestrictKeysForKbCheck, GetSecs
 %
-% 3. 원논문(Hong et al., 2020) vs 과제 스펙 정합 및 차이
-%    - [피드백 및 ITI 차이] 원논문은 오반응 시 오류 음향 피드백(예: PTB-3
-%      Beeper) + ITI 500 ms를 사용했으나, 본 과제 스펙은 매 시행 시각적
-%      피드백(250 ms) + 빈 화면(500 ms)을 명시하고 있습니다. 과제 스펙
-%      (고정점 500 -> 탐색+응답 최대 2,000 -> 피드백 250 -> 빈 화면 500 ms)을
-%      따릅니다.
-%    - [검사 단계 Rich vs Sparse 전이 분석 지원] 검사 단계는 목표 위치가
-%      25% 균등이지만, Hong et al. (2020)의 핵심 분석인 '훈련 시 해당 맥락의
-%      Rich 사분면이었는지 여부(ContextRichMatch: 1/0)'를 CSV에 함께 기록해
-%      훈련·검사 단계 모두에서 공간 편향 RT 효과를 바로 집계할 수 있습니다.
-%    - [사분면 번호 약속] 1=우상, 2=좌상, 3=좌하, 4=우하 -> 대각 반대 쌍
-%      (1,3), (3,1), (2,4), (4,2) 참가자 4명 순환 counterbalance.
+% 3. 원논문(Hong et al., 2020, Exp. 1) vs 과제 스펙 정합 및 차이
+%    - [고정점 색상 — 원논문 정합] Hong et al. (2020, Exp. 1, p. 1729)에 따라
+%      흰색/검은색 맥락 모두와 중립인 빨간색 십자 고정점 RGB(255, 0, 0)을
+%      사용합니다.
+%    - [방해자극 L 형태 — 원논문 offset-L 기본 활성 + 순수 L 1줄 스위치]
+%      Hong et al. (2020, Fig. 1a/Fig. 3, p. 1739; Jiang & Chun, 2001)과
+%      Final Test.pdf p.3 Fig. 1(a)에 따라 기본값은 교차점이 안쪽으로 이동한
+%      offset-L(distractorLOffsetPx = 4)입니다. 단, 과제 3.3의 2,000 ms
+%      응답 제한 하에서 타임아웃이 잦을 경우 상단 1줄 주석 전환만으로 순수
+%      직각 L(distractorLOffsetPx = 0)로 즉시 전환할 수 있습니다.
+%    - [제한 시간 및 피드백 차이] 원논문 Exp. 1은 반응 시까지 무제한 제시
+%      (10초 초과 시행 제외, 평균 RT ~2.7~3.2초) + 오답 시 오류 음향 피드백만
+%      사용했으나, Final Test.pdf p.3은 2,000 ms 제한 시간과 250 ms 시각적
+%      피드백을 명시하므로 채점 기준에 맞춰 과제 스펙(500 -> 최대 2,000 ->
+%      피드백 250 -> 빈 화면 500 ms)을 유지합니다.
+%    - [3수준 ProbCondition 로깅 — Fig. 1(c) 정합] 훈련 및 검사 단계 모두에서
+%      Hong et al. (2020, Fig. 1c, p. 1730-1731)의 핵심 분석 조건인
+%      Valid-Rich / Invalid-Rich / Neutral-Sparse(연습 단계는 Uniform)를
+%      trialTable·CSV·콘솔 요약에 기록해 확률 단서 효과와 맥락 효과를 분리
+%      집계할 수 있습니다.
+%    - [Rich 사분면 대각 반대 4쌍 유지] Final Test.pdf p.3 본문 명시 지시
+%      ("두 맥락의 Rich 사분면은 서로 반대되는 위치에 있어야 한다(흰색 자극의
+%      Rich 사분면이 1사분면이면, 검은색 자극의 Rich 사분면은 3사분면)")를
+%      우선 적용해 대각 반대 4쌍 (1,3), (3,1), (2,4), (4,2)을 4명 순환
+%      counterbalance합니다 (원논문 Exp. 1 및 Fig. 1b는 인접 쌍 포함 12쌍).
 %    - [공간 겹침 0 검산] 600x600 px / 10x10 격자(칸 60x60 px) 내 30x30 px
 %      자극 + ±10 px jitter -> 최대 반폭 25 px < 칸 반폭 30 px (최소 여백 10 px).
 %
-% 4. TODO [자극 방식 협의 대기 — Issue #24]
-%    - Final Test.pdf p.3 Fig. 1 확인 후 stimRenderMethod("texture" vs "lines")
-%      및 600x600 바깥 영역 배경색(현재 전체 화면 균일 회색 RGB 128,128,128)을
-%      최종 확정하세요.
-%
-% 5. 헤드리스 검증 한계
+% 4. 헤드리스 검증 한계
 %    - 시행 수(연습 32 + 훈련 384 + 검사 96 = 총 512 / 본실험 480),
-%      Rich 50%/Sparse 16.67%/Test 25%, 30x30 텍스처 행렬·선분 기하·±10px
-%      jitter 비겹침, 연속 시행 셀 겹침 0회는 MATLAB R2022a에서 검증했으나,
-%      PTB-3 실제 렌더링 대비·회전 방향·타이밍은 로컬 GUI에서 확인하세요.
+%      Rich 50%/Sparse 16.67%/Test 25%, 3수준 ProbCondition 비율, 30x30
+%      offset-L/순수 L/T 텍스처 행렬·선분 기하·±10px jitter 비겹침, 연속
+%      시행 셀 겹침 0회는 MATLAB R2022a에서 검증했으나, PTB-3 실제 렌더링
+%      대비·회전 방향·2,000 ms 내 응답 난이도는 로컬 GUI에서 확인하세요.
 % =========================================================================
 
 %% [Part 1] 기본 환경 초기화 및 상단 설정 파라미터
@@ -105,13 +114,15 @@ stimRenderMethod = "texture"; % "texture": MakeTexture+DrawTextures 회전 / "li
 [practiceTrialsPerBlock, numTrainingBlocks, trainingTrialsPerBlock, ...
     numTestBlocks, testTrialsPerBlock] = getVisualSearchBlockConfig(isShortDemoMode);
 
-% 시행 내 타이밍 파라미터 (초 단위 — 과제 3.3 스펙 기준)
+% 시행 내 타이밍 파라미터 (초 단위 — Final Test.pdf p.3 과제 3.3 스펙 기준)
+% (참고: Hong et al., 2020 Exp. 1 원논문은 무제한 제시 + 오답 비프음만 사용하나,
+%  채점 기준인 과제 3.3의 2,000 ms 제한 + 250 ms 시각 피드백을 유지합니다.)
 fixationDurationSec = 0.50; % 고정점 500 ms
 searchTimeoutSec    = 2.00; % 탐색 화면 + 응답 제한 2,000 ms
 feedbackDurationSec = 0.25; % 피드백 250 ms
 blankDurationSec    = 0.50; % 빈 화면 500 ms
 
-% 공간 및 자극 파라미터 (과제 3.1 스펙 기준)
+% 공간 및 자극 파라미터 (과제 3.1 및 Hong et al., 2020 Exp. 1 기준)
 searchAreaSizePx  = 600;             % 600 x 600 px 탐색 영역
 gridDimension     = 10;              % 10 x 10 보이지 않는 격자 (칸당 60 x 60 px)
 itemSizePx        = 30;              % 각 L/T 자극 외곽 크기 30 x 30 px
@@ -119,6 +130,14 @@ jitterRangePx     = 10;              % 칸 중심으로부터 ±10 px
 itemStrokeWidthPx = 4;               % L/T 선 두께 (px)
 fixationHalfPx    = 12;              % 중앙 고정점(+) 반길이 (px)
 bgGrayRGB         = [128, 128, 128]; % 회색 배경 RGB(128, 128, 128)
+fixationRedRGB    = [255, 0, 0];     % 빨간색 고정점 RGB(255, 0, 0) (Hong et al., 2020, p. 1729)
+
+% 방해자극 L 형태 스위치 (원논문 offset-L 기본 활성 / 순수 직각 L 1줄 전환)
+% - 원논문(Jiang & Chun, 2001; Hong et al., 2020 Fig. 1a/Fig. 3, p. 1739)의 offset-L은
+%   탐색 난이도가 높아 무제한 제시 기준 평균 RT가 ~2.7~3.2초입니다.
+% - 2,000 ms 제한 시간 내 타임아웃이 잦다면 아래 한 줄을 주석 전환해 순수 직각 L로 바꾸세요.
+distractorLOffsetPx = 4; % [기본 활성] 원논문 기반 offset-L (교차점 4 px 안쪽 오프셋)
+% distractorLOffsetPx = 0; % [대안 스위치] 순수 직각 L (2,000 ms 제한 내 타임아웃 방지용)
 
 % 난수 시드 초기화 및 기록
 rng('shuffle');
@@ -192,7 +211,7 @@ try
         buildSearchGrid(centerX, centerY, searchAreaSizePx, gridDimension);
 
     % PTB-3 30x30x2(휘도+알파) 기본 T/L 텍스처 4종 사전 생성 (MakeTexture + DrawTextures 회전용)
-    [tAlphaMask, lAlphaMask] = buildBaseStimulusAlphaMasks(itemSizePx, itemStrokeWidthPx);
+    [tAlphaMask, lAlphaMask] = buildBaseStimulusAlphaMasks(itemSizePx, itemStrokeWidthPx, distractorLOffsetPx);
     whiteTTex = Screen('MakeTexture', window, cat(3, uint8(255 * ones(itemSizePx)), tAlphaMask));
     blackTTex = Screen('MakeTexture', window, cat(3, uint8(zeros(itemSizePx)),      tAlphaMask));
     whiteLTex = Screen('MakeTexture', window, cat(3, uint8(255 * ones(itemSizePx)), lAlphaMask));
@@ -255,6 +274,7 @@ try
         contextColor     = currentTrial.ContextColor;
         targetQuad       = currentTrial.TargetQuad;
         quadType         = currentTrial.QuadType;
+        probCondition    = currentTrial.ProbCondition;
         contextRichMatch = currentTrial.ContextRichMatch;
         targetDir        = currentTrial.TargetDir;
 
@@ -296,10 +316,10 @@ try
         % 방해자극 L 15개 회전 각도 균등 배분 (0/90/180/270도: 4,4,4,3 조합 셔플)
         distractorAngles = sampleBalancedLOrientations();
 
-        % 2) 고정점 제시 (500 ms — 탐색 색 맥락 사전 단서 방지를 위해 고정 흰색 사용)
+        % 2) 고정점 제시 (500 ms — Hong et al., 2020 Exp. 1, p. 1729: 빨간색 RGB 255,0,0)
         Screen('FillRect', window, bgGrayRGB);
         Screen('FillRect', window, bgGrayRGB, searchAreaRect);
-        Screen('DrawLines', window, fixationCoords, 3, whiteColor, [centerX, centerY], 2);
+        Screen('DrawLines', window, fixationCoords, 3, fixationRedRGB, [centerX, centerY], 2);
         fixOnset = Screen('Flip', window);
 
         % 3) 탐색 화면 그리기 및 예약 Flip (고정점 500 ms 후 출력)
@@ -321,7 +341,7 @@ try
             % [대안 방식] Screen('DrawLines') 선분 일괄 그리기
             if contextColor == "White", stimRGB = whiteColor; else, stimRGB = blackColor; end
             allLineCoords = buildSearchArrayLineCoords( ...
-                itemPosX, itemPosY, targetDir, distractorAngles, itemSizePx, itemStrokeWidthPx);
+                itemPosX, itemPosY, targetDir, distractorAngles, itemSizePx, itemStrokeWidthPx, distractorLOffsetPx);
             Screen('DrawLines', window, allLineCoords, itemStrokeWidthPx, stimRGB, [0, 0], 2);
         end
 
@@ -380,7 +400,7 @@ try
         blankOnset = Screen('Flip', window, feedbackOnset + feedbackDurationSec - 0.5 * ifi);
         waitUntilTimeWithEsc(blankOnset + blankDurationSec - 0.5 * ifi, escKey);
 
-        % 7) 시행 결과 1행 기록 (가이드 5-1 영문 컬럼명 + ContextRichMatch)
+        % 7) 시행 결과 1행 기록 (가이드 5-1 영문 컬럼명 + 3수준 ProbCondition + ContextRichMatch)
         logData(trialIdx).SubjectID        = string(subjectID);
         logData(trialIdx).SubjectNumber    = subjectNumber;
         logData(trialIdx).WhiteRichQuad    = whiteRichQuad;
@@ -391,6 +411,7 @@ try
         logData(trialIdx).ContextColor     = contextColor;
         logData(trialIdx).TargetQuad       = targetQuad;
         logData(trialIdx).QuadType         = quadType;
+        logData(trialIdx).ProbCondition    = probCondition;
         logData(trialIdx).ContextRichMatch = contextRichMatch;
         logData(trialIdx).TargetDir        = targetDir;
         logData(trialIdx).TargetCell       = targetCell;
@@ -408,7 +429,7 @@ try
 
     savedCsvPath  = saveSearchResultsCsv(logData, dataDir, subjectID, false);
     savedMetaPath = saveSearchMetaMat(dataDir, subjectID, randomSeedInfo, ...
-        whiteRichQuad, blackRichQuad, isShortDemoMode, stimRenderMethod);
+        whiteRichQuad, blackRichQuad, isShortDemoMode, stimRenderMethod, distractorLOffsetPx);
 
     %% [Part 7] 정상 종료 및 자원 해제
     Screen('Close', [whiteTTex, blackTTex, whiteLTex, blackLTex]);
@@ -463,7 +484,12 @@ function [practiceTrials, numTrainBlocks, trainBlockTrials, numTestBlocks, testB
 end
 
 function [whiteRichQuad, blackRichQuad] = assignRichQuadrants(subjectNumber)
-    % 두 맥락의 Rich 사분면은 서로 대각 반대 위치 (4명 순환 counterbalance)
+    % [Final Test (1).pdf p.3 본문 명시 지시 우선 준수]
+    % "두 맥락의 Rich 사분면은 서로 반대되는 위치에 있어야 한다(흰색 자극의 Rich
+    %  사분면이 1사분면이면, 검은색 자극의 Rich 사분면은 3사분면)."
+    % (참고: 같은 페이지 Fig. 1(b) 및 Hong et al., 2020 Exp. 1 p. 1729-1731 원논문은
+    %  인접 쌍 포함 12가지 순서쌍을 counterbalance했으나, 과제 본문 지시에 따라 대각 반대
+    %  4쌍을 4명 순환 counterbalance합니다.)
     quadPairs = [1, 3; 3, 1; 2, 4; 4, 2];
     groupIdx  = mod(subjectNumber - 1, 4) + 1;
     whiteRichQuad = quadPairs(groupIdx, 1);
@@ -493,11 +519,13 @@ function [cellCentersX, cellCentersY, quadrantCellIds] = buildSearchGrid(centerX
     quadrantCellIds{4} = find(rowIdxGrid >  halfDim & colIdxGrid >  halfDim);
 end
 
-function [tAlphaMask, lAlphaMask] = buildBaseStimulusAlphaMasks(itemSizePx, strokeWidthPx)
+function [tAlphaMask, lAlphaMask] = buildBaseStimulusAlphaMasks(itemSizePx, strokeWidthPx, distractorLOffsetPx)
     % 30x30 px 기본 정립 T 및 기본 0도 L의 알파 마스크(uint8: 0=투명, 255=불투명)
     % DrawTextures의 rotationAngle(시계방향) 적용 시:
     %   - 정립 T -> +90°: 바닥(줄기)이 왼쪽(⊣), 270°: 바닥이 오른쪽(⊢)
-    %   - 정립 L -> 0°, 90°, 180°, 270° 4방향 회전
+    %   - 기본 L -> 0°, 90°, 180°, 270° 4방향 회전
+    %   - distractorLOffsetPx > 0: 원논문(Fig. 1a / Jiang & Chun, 2001) offset-L
+    %   - distractorLOffsetPx == 0: 순수 직각 L
     tAlphaMask = zeros(itemSizePx, itemSizePx, 'uint8');
     lAlphaMask = zeros(itemSizePx, itemSizePx, 'uint8');
 
@@ -507,8 +535,11 @@ function [tAlphaMask, lAlphaMask] = buildBaseStimulusAlphaMasks(itemSizePx, stro
     tAlphaMask(1:strokeWidthPx, :) = 255;
     tAlphaMask(:, centerStart:centerEnd) = 255;
 
-    % L: 왼쪽 세로 막대 + 하단 가로 막대
-    lAlphaMask(:, 1:strokeWidthPx) = 255;
+    % L: 하단 가로 막대 + 세로 막대 (offset=0이면 왼쪽 끝 직각 L, offset>0이면 안쪽 offset-L)
+    offsetClamped = max(0, min(distractorLOffsetPx, centerStart - 2));
+    lVertStart = 1 + offsetClamped;
+    lVertEnd   = lVertStart + strokeWidthPx - 1;
+    lAlphaMask(:, lVertStart:lVertEnd) = 255;
     lAlphaMask((itemSizePx - strokeWidthPx + 1):itemSizePx, :) = 255;
 end
 
@@ -573,6 +604,12 @@ function blockTbl = buildUniformBlock(phaseName, blockNum, blockTrials, whiteRic
         (contextCol == "White" & targetQuad == whiteRichQuad) | ...
         (contextCol == "Black" & targetQuad == blackRichQuad));
 
+    if phaseName == "Practice"
+        probCond = repmat("Uniform", numel(targetQuad), 1);
+    else
+        probCond = classifyProbCondition(contextCol, targetQuad, whiteRichQuad, blackRichQuad);
+    end
+
     nRows = numel(targetQuad);
     shuffleIdx = randperm(nRows);
 
@@ -582,9 +619,10 @@ function blockTbl = buildUniformBlock(phaseName, blockNum, blockTrials, whiteRic
         contextCol(shuffleIdx), ...
         targetQuad(shuffleIdx), ...
         repmat("Uniform", nRows, 1), ...
+        probCond(shuffleIdx), ...
         richMatch(shuffleIdx), ...
         targetDir(shuffleIdx), ...
-        'VariableNames', {'Phase', 'Block', 'ContextColor', 'TargetQuad', 'QuadType', 'ContextRichMatch', 'TargetDir'});
+        'VariableNames', {'Phase', 'Block', 'ContextColor', 'TargetQuad', 'QuadType', 'ProbCondition', 'ContextRichMatch', 'TargetDir'});
 end
 
 function blockTbl = buildTrainingBlock(blockNum, blockTrials, whiteRichQuad, blackRichQuad)
@@ -594,8 +632,8 @@ function blockTbl = buildTrainingBlock(blockNum, blockTrials, whiteRichQuad, bla
     richTrials       = trialsPerContext / 2;
     sparseEachTrials = trialsPerContext / 6;
 
-    whitePart = buildSingleContextTrainingRows("White", whiteRichQuad, richTrials, sparseEachTrials);
-    blackPart = buildSingleContextTrainingRows("Black", blackRichQuad, richTrials, sparseEachTrials);
+    whitePart = buildSingleContextTrainingRows("White", whiteRichQuad, blackRichQuad, richTrials, sparseEachTrials);
+    blackPart = buildSingleContextTrainingRows("Black", blackRichQuad, whiteRichQuad, richTrials, sparseEachTrials);
 
     combined = [whitePart; blackPart];
     combined = combined(randperm(height(combined)), :);
@@ -607,12 +645,13 @@ function blockTbl = buildTrainingBlock(blockNum, blockTrials, whiteRichQuad, bla
         combined.ContextColor, ...
         combined.TargetQuad, ...
         combined.QuadType, ...
+        combined.ProbCondition, ...
         combined.ContextRichMatch, ...
         combined.TargetDir, ...
-        'VariableNames', {'Phase', 'Block', 'ContextColor', 'TargetQuad', 'QuadType', 'ContextRichMatch', 'TargetDir'});
+        'VariableNames', {'Phase', 'Block', 'ContextColor', 'TargetQuad', 'QuadType', 'ProbCondition', 'ContextRichMatch', 'TargetDir'});
 end
 
-function ctxTbl = buildSingleContextTrainingRows(contextName, richQuad, richTrials, sparseEachTrials)
+function ctxTbl = buildSingleContextTrainingRows(contextName, richQuad, otherRichQuad, richTrials, sparseEachTrials)
     sparseQuads = setdiff(1:4, richQuad);
 
     quadList = [ ...
@@ -624,6 +663,10 @@ function ctxTbl = buildSingleContextTrainingRows(contextName, richQuad, richTria
     quadTypeList = [ ...
         repmat("Rich", richTrials, 1); ...
         repmat("Sparse", sparseEachTrials * 3, 1)];
+
+    probCondList = repmat("Neutral-Sparse", numel(quadList), 1);
+    probCondList(quadList == richQuad)      = "Valid-Rich";
+    probCondList(quadList == otherRichQuad) = "Invalid-Rich";
 
     richMatchList = [ones(richTrials, 1); zeros(sparseEachTrials * 3, 1)];
 
@@ -637,9 +680,22 @@ function ctxTbl = buildSingleContextTrainingRows(contextName, richQuad, richTria
         repmat(contextName, numel(quadList), 1), ...
         quadList, ...
         quadTypeList, ...
+        probCondList, ...
         richMatchList, ...
         dirList, ...
-        'VariableNames', {'ContextColor', 'TargetQuad', 'QuadType', 'ContextRichMatch', 'TargetDir'});
+        'VariableNames', {'ContextColor', 'TargetQuad', 'QuadType', 'ProbCondition', 'ContextRichMatch', 'TargetDir'});
+end
+
+function probCond = classifyProbCondition(contextCol, targetQuad, whiteRichQuad, blackRichQuad)
+    % Hong et al. (2020, Fig. 1c, p. 1730) 3수준 확률 조건 분류
+    isValid = (contextCol == "White" & targetQuad == whiteRichQuad) | ...
+              (contextCol == "Black" & targetQuad == blackRichQuad);
+    isInvalid = (contextCol == "White" & targetQuad == blackRichQuad) | ...
+                (contextCol == "Black" & targetQuad == whiteRichQuad);
+
+    probCond = repmat("Neutral-Sparse", numel(targetQuad), 1);
+    probCond(isValid)   = "Valid-Rich";
+    probCond(isInvalid) = "Invalid-Rich";
 end
 
 function dirVec = balancedLeftRight(count)
@@ -698,7 +754,7 @@ function angles = sampleBalancedLOrientations()
     angles = angles(randperm(15));
 end
 
-function allCoords = buildSearchArrayLineCoords(posX, posY, targetDir, distractorAngles, itemSizePx, strokeWidthPx)
+function allCoords = buildSearchArrayLineCoords(posX, posY, targetDir, distractorAngles, itemSizePx, strokeWidthPx, distractorLOffsetPx)
     % 대안 DrawLines 모드용: 16개 자극 x 2선분 -> 2 x 64 좌표 행렬
     allCoords = zeros(2, 16 * 4);
     allCoords(:, 1:4) = buildTargetTLineCoords(posX(1), posY(1), itemSizePx, strokeWidthPx, targetDir);
@@ -706,7 +762,7 @@ function allCoords = buildSearchArrayLineCoords(posX, posY, targetDir, distracto
     for idx = 1:15
         colStart = idx * 4 + 1;
         allCoords(:, colStart:(colStart + 3)) = ...
-            buildDistractorLLineCoords(posX(idx + 1), posY(idx + 1), itemSizePx, strokeWidthPx, distractorAngles(idx));
+            buildDistractorLLineCoords(posX(idx + 1), posY(idx + 1), itemSizePx, strokeWidthPx, distractorAngles(idx), distractorLOffsetPx);
     end
 end
 
@@ -722,10 +778,12 @@ function tCoords = buildTargetTLineCoords(cx, cy, itemSizePx, strokeWidthPx, tar
     tCoords = localXY + [cx; cy];
 end
 
-function lCoords = buildDistractorLLineCoords(cx, cy, itemSizePx, strokeWidthPx, angleDeg)
+function lCoords = buildDistractorLLineCoords(cx, cy, itemSizePx, strokeWidthPx, angleDeg, distractorLOffsetPx)
     halfExtent = itemSizePx / 2 - strokeWidthPx / 2;
-    baseLocalXY = [-halfExtent, -halfExtent, -halfExtent,  halfExtent; ...
-                   -halfExtent,  halfExtent,  halfExtent,  halfExtent];
+    offsetClamped = max(0, min(distractorLOffsetPx, halfExtent - 2));
+    vertX = -halfExtent + offsetClamped;
+    baseLocalXY = [vertX,       vertX,      -halfExtent,  halfExtent; ...
+                   -halfExtent, halfExtent,  halfExtent,  halfExtent];
     rotMat = [cosd(angleDeg), -sind(angleDeg); ...
               sind(angleDeg),  cosd(angleDeg)];
     lCoords = rotMat * baseLocalXY + [cx; cy];
@@ -747,12 +805,18 @@ function verifyVisualSearchDesignTable(trialTable, whiteRichQuad, blackRichQuad,
             assert(abs(sparseRatio - 1/6) < 1e-12, '훈련 Sparse 비율 불일치: %.4f', sparseRatio);
         end
     end
+    assert(abs(mean(trainTbl.ProbCondition == "Valid-Rich")     - 0.50) < 1e-12, '훈련 Valid-Rich 비율 불일치');
+    assert(abs(mean(trainTbl.ProbCondition == "Invalid-Rich")   - 1/6)  < 1e-12, '훈련 Invalid-Rich 비율 불일치');
+    assert(abs(mean(trainTbl.ProbCondition == "Neutral-Sparse") - 1/3)  < 1e-12, '훈련 Neutral-Sparse 비율 불일치');
 
     testTbl = trialTable(trialTable.Phase == "Test", :);
     for q = 1:4
         testRatio = mean(testTbl.TargetQuad == q);
         assert(abs(testRatio - 0.25) < 1e-12, '검사 사분면 %d 비율 불일치: %.4f', q, testRatio);
     end
+    assert(abs(mean(testTbl.ProbCondition == "Valid-Rich")     - 0.25) < 1e-12, '검사 Valid-Rich 비율 불일치');
+    assert(abs(mean(testTbl.ProbCondition == "Invalid-Rich")   - 0.25) < 1e-12, '검사 Invalid-Rich 비율 불일치');
+    assert(abs(mean(testTbl.ProbCondition == "Neutral-Sparse") - 0.50) < 1e-12, '검사 Neutral-Sparse 비율 불일치');
 end
 
 function waitForSpaceOrEsc(spaceKey, escKey)
@@ -793,30 +857,30 @@ function filePath = saveSearchResultsCsv(logData, dataDir, subjectID, isAborted)
 end
 
 function metaPath = saveSearchMetaMat(dataDir, subjectID, randomSeedInfo, ...
-    whiteRichQuad, blackRichQuad, isShortDemoMode, stimRenderMethod)
+    whiteRichQuad, blackRichQuad, isShortDemoMode, stimRenderMethod, distractorLOffsetPx)
     timeStr  = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     metaPath = fullfile(dataDir, sprintf('%s_visual_search_meta_%s.mat', subjectID, timeStr));
     save(metaPath, 'subjectID', 'randomSeedInfo', 'whiteRichQuad', 'blackRichQuad', ...
-        'isShortDemoMode', 'stimRenderMethod');
+        'isShortDemoMode', 'stimRenderMethod', 'distractorLOffsetPx');
 end
 
 function printVisualSearchSummary(resultTable)
-    % Hong et al. (2020) 분석 기준: 단계별 Rich-match vs Sparse-match 정답률·RT 요약
+    % Hong et al. (2020, Fig. 1c) 분석 기준: 단계별 3수준 ProbCondition 정답률·RT 요약
     fprintf('\n=== [Visual Search 결과 요약] ===\n');
-    phases = ["Practice", "Training", "Test"];
+    phases    = ["Practice", "Training", "Test"];
+    condOrder = ["Uniform", "Valid-Rich", "Invalid-Rich", "Neutral-Sparse"];
     for p = 1:numel(phases)
         subTbl = resultTable(resultTable.Phase == phases(p), :);
         if isempty(subTbl)
             continue;
         end
-        for matchVal = [1, 0]
-            mMask = (subTbl.ContextRichMatch == matchVal);
-            if any(mMask)
-                if matchVal == 1, label = "RichQuad"; else, label = "SparseQuad"; end
-                meanAcc = mean(subTbl.Correct(mMask), 'omitnan') * 100;
-                meanRT  = mean(subTbl.RT_sec(mMask), 'omitnan');
-                fprintf('  %-8s | %-10s | N=%3d | Accuracy=%.1f%% | Mean RT=%.3fs\n', ...
-                    phases(p), label, sum(mMask), meanAcc, meanRT);
+        for c = 1:numel(condOrder)
+            cMask = (subTbl.ProbCondition == condOrder(c));
+            if any(cMask)
+                meanAcc = mean(subTbl.Correct(cMask), 'omitnan') * 100;
+                meanRT  = mean(subTbl.RT_sec(cMask), 'omitnan');
+                fprintf('  %-8s | %-14s | N=%3d | Accuracy=%.1f%% | Mean RT=%.3fs\n', ...
+                    phases(p), condOrder(c), sum(cMask), meanAcc, meanRT);
             end
         end
     end

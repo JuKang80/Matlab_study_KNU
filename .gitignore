@@ -1,0 +1,22 @@
+# ── 원논문 · 수업 자료 PDF (로컬 참고용, 공개 레포 커밋 금지) ──
+*.pdf
+14th week/*.pdf
+local_refs/
+refs/
+
+# ── 과제 1 얼굴 사진 및 로컬 자극 이미지 ──
+14th week/images/face_input.*
+14th week/images/*.jpg
+14th week/images/*.jpeg
+14th week/images/*.png
+
+# ── 실제 참가자 데이터 및 실행 결과 ──
+14th week/data/
+14th week/*.csv
+14th week/*.mat
+
+# ── OS / 편집기 임시 파일 ──
+.DS_Store
+Thumbs.db
+*.asv
+*.m~
